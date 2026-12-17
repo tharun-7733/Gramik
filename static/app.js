@@ -1,3 +1,10 @@
+const C = window.GramikComponents;
+const { escapeHtml, formatInr } = C;
+
+// Re-export helpers used across UI handlers and tests
+const formatWaitDuration = C.formatWaitDuration;
+const renderPriceDirectionBadge = C.PriceDirectionBadge;
+
 const state = {
   activeScreen: "chat",
   retailers: [],
@@ -11,26 +18,6 @@ const state = {
   health: null,
   ws: null,
 };
-
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
-function formatInr(amount) {
-  return "Rs. " + Math.round(Number(amount || 0)).toLocaleString("en-IN");
-}
-
-function formatShortTime(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
 
 function showToast(message, type = "info") {
   const container = document.getElementById("toastContainer");
@@ -46,23 +33,6 @@ function showToast(message, type = "info") {
   toast.querySelector(".toast-close").addEventListener("click", removeToast);
   container.appendChild(toast);
   setTimeout(removeToast, 4200);
-}
-
-function renderPriceDirectionBadge(trend) {
-  if (!trend || trend.length < 2) {
-    return `<span class="price-dir flat" aria-label="Price unchanged">▬ New</span>`;
-  }
-  const prev = Number(trend[trend.length - 2].avg_price);
-  const curr = Number(trend[trend.length - 1].avg_price);
-  const diff = curr - prev;
-  const pct = prev > 0 ? ((diff / prev) * 100).toFixed(1) : "0.0";
-  if (Math.abs(diff) < 0.5) {
-    return `<span class="price-dir flat" aria-label="Price unchanged">▬ 0.0%</span>`;
-  }
-  if (diff > 0) {
-    return `<span class="price-dir up" aria-label="Price up ${pct} percent">▲ +Rs. ${Math.round(diff)} (+${pct}%)</span>`;
-  }
-  return `<span class="price-dir down" aria-label="Price down ${Math.abs(Number(pct))} percent">▼ -Rs. ${Math.round(Math.abs(diff))} (${pct}%)</span>`;
 }
 
 function setBanner(id, type, message) {
@@ -86,40 +56,6 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
-function renderSparklineSvg(trend) {
-  if (!trend || trend.length < 2) {
-    return `<span class="muted">No 24h history</span>`;
-  }
-  const vals = trend.map((t) => Number(t.avg_price));
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
-  const span = max - min || 1;
-  const w = 110;
-  const h = 28;
-  const pts = vals
-    .map((v, idx) => {
-      const x = ((idx / (vals.length - 1)) * (w - 4) + 2).toFixed(1);
-      const y = (h - 4 - ((v - min) / span) * (h - 8)).toFixed(1);
-      return `${x},${y}`;
-    })
-    .join(" ");
-
-  const first = vals[0];
-  const last = vals[vals.length - 1];
-  const stroke = last > first ? "#b42318" : last < first ? "#1b6b3a" : "#5b695e";
-  const pct = first > 0 ? (((last - first) / first) * 100).toFixed(1) : "0.0";
-  const sign = Number(pct) > 0 ? "+" : "";
-
-  return `
-    <div class="sparkline-wrap">
-      <span class="muted">24h: ${sign}${pct}%</span>
-      <svg class="sparkline-svg" viewBox="0 0 ${w} ${h}" aria-label="24 hour price trend">
-        <polyline fill="none" stroke="${stroke}" stroke-width="2" points="${pts}" />
-      </svg>
-    </div>
-  `;
-}
-
 // --- Screen Switching ---
 function switchScreen(screenName) {
   state.activeScreen = screenName;
@@ -139,7 +75,26 @@ function switchScreen(screenName) {
   }
 }
 
-// --- Screen 1: WhatsApp Chat Simulator ---
+// --- Screen 1: WhatsApp Simulator ---
+function syncQuickRetailerSelect() {
+  const sel = document.getElementById("waRetailerQuickSelect");
+  if (!sel) return;
+  const options = state.retailers
+    .map((r) => {
+      const tag = r.conversation_state === "human_handover" ? " [Waiting]" : "";
+      return `<option value="${escapeHtml(r.phone)}">${escapeHtml(r.shop_name || r.phone)} (${escapeHtml(r.district || "New")})${tag}</option>`;
+    })
+    .join("");
+  const customOpt =
+    state.selectedPhone && !state.retailers.some((r) => r.phone === state.selectedPhone)
+      ? `<option value="${escapeHtml(state.selectedPhone)}">New (${escapeHtml(state.selectedPhone)})</option>`
+      : "";
+  sel.innerHTML = customOpt + options;
+  if (state.selectedPhone) {
+    sel.value = state.selectedPhone;
+  }
+}
+
 async function loadRetailers() {
   setBanner("retailerListState", "loading", "Loading retailers...");
   try {
@@ -169,47 +124,11 @@ async function loadRetailers() {
   }
 }
 
-function syncQuickRetailerSelect() {
-  const sel = document.getElementById("waRetailerQuickSelect");
-  if (!sel) return;
-  const options = state.retailers
-    .map((r) => {
-      const label = `${r.shop_name || r.phone} (${r.district || "New"})${r.conversation_state === "human_handover" ? " [Waiting]" : ""}`;
-      return `<option value="${escapeHtml(r.phone)}">${escapeHtml(label)}</option>`;
-    })
-    .join("");
-  const customOpt =
-    state.selectedPhone && !state.retailers.some((r) => r.phone === state.selectedPhone)
-      ? `<option value="${escapeHtml(state.selectedPhone)}">New (${escapeHtml(state.selectedPhone)})</option>`
-      : "";
-  sel.innerHTML = customOpt + options;
-  if (state.selectedPhone) {
-    sel.value = state.selectedPhone;
-  }
-}
-
 function renderRetailerList() {
   syncQuickRetailerSelect();
   const listEl = document.getElementById("retailerList");
   listEl.innerHTML = state.retailers
-    .map((r) => {
-      const active = r.phone === state.selectedPhone ? "active" : "";
-      const handoverBadge =
-        r.conversation_state === "human_handover"
-          ? `<span class="pill handover">Waiting Agent</span>`
-          : `<span class="pill">${escapeHtml(r.district || "New")}</span>`;
-      const title = r.shop_name || `New (${r.phone})`;
-      const sub = r.last_message || `${r.phone} · ${r.cluster_count} clusters`;
-      return `
-        <button type="button" class="retailer-item ${active}" data-phone="${escapeHtml(r.phone)}">
-          <div class="retailer-item-top">
-            <span>${escapeHtml(title)}</span>
-            ${handoverBadge}
-          </div>
-          <div class="retailer-item-sub">${escapeHtml(sub)}</div>
-        </button>
-      `;
-    })
+    .map((r) => C.RetailerRow(r, r.phone === state.selectedPhone))
     .join("");
 
   listEl.querySelectorAll(".retailer-item").forEach((btn) => {
@@ -221,88 +140,6 @@ async function selectRetailer(phone) {
   state.selectedPhone = phone;
   renderRetailerList();
   await loadChatTranscript(phone);
-}
-
-async function loadChatTranscript(phone) {
-  if (!phone) return;
-  setBanner("chatStateBanner", "loading", "Loading chat messages...");
-  try {
-    const data = await apiJson(`/api/retailers/${encodeURIComponent(phone)}/messages`);
-    setBanner("chatStateBanner", "", "");
-
-    const ret = data.retailer;
-    const conv = data.conversation;
-    state.selectedRetailerId = ret ? ret.id : null;
-
-    const shopName = ret && ret.shop_name ? ret.shop_name : `New Retailer (${phone})`;
-    const meta = ret && ret.district
-      ? `${ret.phone} · ${ret.district} (${ret.pin_code}) · ${(ret.language || "hi").toUpperCase()}`
-      : `${phone} · Onboarding`;
-    const convState = conv ? conv.state : "onboarding_lang";
-
-    document.getElementById("waAvatar").textContent = shopName.slice(0, 1).toUpperCase();
-    document.getElementById("waShopName").textContent = shopName;
-    document.getElementById("waShopMeta").textContent = meta;
-    document.getElementById("waConvState").textContent = convState;
-
-    const msgBox = document.getElementById("waMessages");
-    const msgs = data.messages || [];
-    if (msgs.length === 0) {
-      msgBox.innerHTML = `
-        <div class="empty-state">
-          <p>No messages yet.</p>
-          <small>Send "Namaste" to begin onboarding, or query a product rate like "DAP ka rate".</small>
-        </div>
-      `;
-    } else {
-      msgBox.innerHTML = msgs
-        .map((m) => {
-          const cls = m.direction === "inbound"
-            ? "inbound"
-            : m.sender_type === "alert"
-            ? "alert"
-            : m.sender_type === "agent"
-            ? "agent"
-            : "outbound";
-          const senderLabel =
-            m.direction === "inbound"
-              ? "Retailer"
-              : m.sender_type === "alert"
-              ? "Cluster Alert"
-              : m.sender_type === "agent"
-              ? "Human Agent"
-              : "Gramik Bot";
-          return `
-            <div class="bubble ${cls}">
-              <div>${escapeHtml(m.body)}</div>
-              <div class="bubble-meta">
-                <span>${escapeHtml(senderLabel)}</span>
-                <span>${escapeHtml(formatShortTime(m.timestamp))}</span>
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-      scrollChatToBottom();
-    }
-    renderDynamicQuickReplies(msgs);
-
-    const ctxBar = document.getElementById("retailerContextBar");
-    const clusterChips = (data.clusters || [])
-      .slice(0, 3)
-      .map((c) => `<span class="pill">${escapeHtml(c.label)}</span>`)
-      .join("");
-    const latestOrder = (data.orders || [])[0];
-    const orderHtml = latestOrder
-      ? `<span class="pill">Last Order: #${escapeHtml(latestOrder.order_id)} (${escapeHtml(formatInr(latestOrder.total))})</span>`
-      : "";
-    ctxBar.innerHTML = clusterChips || orderHtml
-      ? `${clusterChips} ${orderHtml}`
-      : `<span>Not linked to a cluster yet. Query a product rate or complete onboarding.</span>`;
-  } catch (err) {
-    setBanner("chatStateBanner", "error", err.message);
-    showToast(err.message, "error");
-  }
 }
 
 function scrollChatToBottom() {
@@ -336,15 +173,12 @@ function extractNumberedQuickReplies(text) {
   if (!text) return [];
   const options = [];
   const seen = new Set();
-  // Match numbered options like "1. Hindi 2. English" or multiline "1. DAP 50kg - Rs. 1,350/bag"
   const regex = /(?:^|\s)(\d{1,2})\.\s+([^\n]+?)(?=\s+\d{1,2}\.\s|$|\n)/g;
   let match;
   while ((match = regex.exec(text)) !== null) {
     const num = match[1];
     let label = match[2].trim().replace(/[.,]+$/, "");
-    if (label.length > 26) {
-      label = label.slice(0, 24).trim() + "…";
-    }
+    if (label.length > 26) label = label.slice(0, 24).trim() + "…";
     if (!seen.has(num) && label) {
       seen.add(num);
       options.push({ num, label: `${num}. ${label}` });
@@ -375,6 +209,60 @@ function renderDynamicQuickReplies(msgs) {
   });
 }
 
+async function loadChatTranscript(phone) {
+  if (!phone) return;
+  setBanner("chatStateBanner", "loading", "Loading chat messages...");
+  try {
+    const data = await apiJson(`/api/retailers/${encodeURIComponent(phone)}/messages`);
+    setBanner("chatStateBanner", "", "");
+
+    const ret = data.retailer;
+    const conv = data.conversation;
+    state.selectedRetailerId = ret ? ret.id : null;
+
+    const shopName = ret && ret.shop_name ? ret.shop_name : `New Retailer (${phone})`;
+    const meta =
+      ret && ret.district
+        ? `${ret.phone} · ${ret.district} (${ret.pin_code}) · ${(ret.language || "hi").toUpperCase()}`
+        : `${phone} · Onboarding`;
+    const convState = conv ? conv.state : "onboarding_lang";
+
+    document.getElementById("waAvatar").textContent = shopName.slice(0, 1).toUpperCase();
+    document.getElementById("waShopName").textContent = shopName;
+    document.getElementById("waShopMeta").textContent = meta;
+    document.getElementById("waConvState").textContent = convState;
+
+    const msgBox = document.getElementById("waMessages");
+    const msgs = data.messages || [];
+    if (msgs.length === 0) {
+      msgBox.innerHTML = C.EmptyState(
+        "No messages yet.",
+        'Send "Namaste" to begin onboarding, or query a product rate like "DAP ka rate".'
+      );
+    } else {
+      msgBox.innerHTML = msgs.map(C.ChatBubble).join("");
+      scrollChatToBottom();
+    }
+    renderDynamicQuickReplies(msgs);
+
+    const ctxBar = document.getElementById("retailerContextBar");
+    const clusterChips = (data.clusters || [])
+      .slice(0, 3)
+      .map((c) => `<span class="pill">${escapeHtml(c.label)}</span>`)
+      .join("");
+    const latestOrder = (data.orders || [])[0];
+    const orderHtml = latestOrder
+      ? `<span class="pill">Last Order: #${escapeHtml(latestOrder.order_id)} (${escapeHtml(formatInr(latestOrder.total))})</span>`
+      : "";
+    ctxBar.innerHTML =
+      clusterChips || orderHtml
+        ? `${clusterChips} ${orderHtml}`
+        : `<span>Not linked to a cluster yet. Query a product rate or complete onboarding.</span>`;
+  } catch (err) {
+    setBanner("chatStateBanner", "error", err.message);
+  }
+}
+
 function buildMetaWebhookPayload(phone, body, shopName) {
   return {
     object: "whatsapp_business_account",
@@ -390,12 +278,7 @@ function buildMetaWebhookPayload(phone, body, shopName) {
                 display_phone_number: "919800000000",
                 phone_number_id: "gramik-sim-phone-id",
               },
-              contacts: [
-                {
-                  profile: { name: shopName || phone },
-                  wa_id: phone,
-                },
-              ],
+              contacts: [{ profile: { name: shopName || phone }, wa_id: phone }],
               messages: [
                 {
                   from: phone,
@@ -446,12 +329,13 @@ async function sendWhatsAppMessage(text) {
   } catch (err) {
     hideTypingIndicator();
     setBanner("chatStateBanner", "error", err.message);
+    showToast(err.message, "error");
   } finally {
     btn.disabled = false;
   }
 }
 
-// --- Screen 2: Human Agent Console ---
+// --- Screen 2: Three-Panel Agent Console ---
 async function loadAgentConsole() {
   setBanner("agentStateBanner", "loading", "Loading agent queue and clusters...");
   try {
@@ -461,29 +345,20 @@ async function loadAgentConsole() {
     state.agentConsole = data;
     setBanner("agentStateBanner", "", "");
 
-    // Populate agent dropdown
     const select = document.getElementById("agentSelect");
     const prevVal = state.selectedAgentId;
-    select.innerHTML = `<option value="">All Agents</option>` +
+    select.innerHTML =
+      `<option value="">All Agents</option>` +
       (data.agents || [])
         .map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)} (${a.waiting_chats} waiting)</option>`)
         .join("");
     select.value = prevVal;
 
-    // Update badge
     const totalWaiting = (data.agents || []).reduce((acc, a) => acc + Number(a.waiting_chats || 0), 0);
     document.getElementById("queueBadge").textContent = String(totalWaiting);
 
-    // Stats row
     document.getElementById("agentStatsRow").innerHTML = (data.agents || [])
-      .map(
-        (a) => `
-        <div class="stat-box">
-          <div class="label">${escapeHtml(a.name)}</div>
-          <div class="value">${a.waiting_chats} waiting · ${a.cluster_count} clusters</div>
-        </div>
-      `
-      )
+      .map((a) => C.StatCard(a.name, `${a.waiting_chats} waiting · ${a.cluster_count} clusters`))
       .join("");
 
     renderAgentQueue(data.queue || []);
@@ -493,33 +368,15 @@ async function loadAgentConsole() {
   }
 }
 
-function formatWaitDuration(waitingSince, fallbackSeconds) {
-  let secs = Number(fallbackSeconds || 0);
-  if (waitingSince) {
-    const dt = new Date(waitingSince);
-    if (!Number.isNaN(dt.getTime())) {
-      secs = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
-    }
-  }
-  if (secs < 60) return "Wait: <1m";
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `Wait: ${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  const rem = mins % 60;
-  return `Wait: ${hrs}h ${rem}m`;
-}
-
 function renderAgentQueue(queue) {
   document.getElementById("queueCountText").textContent = `${queue.length} waiting`;
   const listEl = document.getElementById("agentQueueList");
 
   if (queue.length === 0) {
-    listEl.innerHTML = `
-      <div class="empty-state">
-        <p>Queue is clear!</p>
-        <small>No retailers are waiting for a human agent right now.</small>
-      </div>
-    `;
+    listEl.innerHTML = C.EmptyState(
+      "Queue is clear!",
+      "No retailers are waiting for a human agent right now."
+    );
     document.getElementById("handoverEmpty").classList.remove("hidden");
     document.getElementById("handoverDetail").classList.add("hidden");
     document.getElementById("handoverPricesEmpty").classList.remove("hidden");
@@ -532,32 +389,9 @@ function renderAgentQueue(queue) {
   }
 
   listEl.innerHTML = queue
-    .map((q) => {
-      const active = q.retailer_id === state.selectedHandoverRetailerId ? "active" : "";
-      const lastMsg = (q.messages || []).slice(-1)[0];
-      const unread = Number(q.unread_count || 0);
-      const unreadHtml = unread > 0
-        ? `<span class="unread-badge">${unread} unread</span>`
-        : `<span class="wait-badge">Replied</span>`;
-      const waitLabel = formatWaitDuration(q.waiting_since, q.wait_seconds);
-      return `
-        <button type="button" class="queue-item ${active}" data-ret-id="${escapeHtml(q.retailer_id)}">
-          <div class="retailer-item-top">
-            <span>${escapeHtml(q.shop_name || q.phone)}</span>
-            <span class="pill handover">${escapeHtml(q.agent_name || "Unassigned")}</span>
-          </div>
-          <div class="retailer-item-sub">
-            ${escapeHtml(q.district || "UP")} · ${escapeHtml(lastMsg ? lastMsg.body : "Waiting for reply")}
-          </div>
-          <div class="queue-badges">
-            ${unreadHtml}
-            <span class="wait-badge">${escapeHtml(waitLabel)}</span>
-          </div>
-        </button>
-      `;
-    })
+    .map((q) => C.QueueRow(q, q.retailer_id === state.selectedHandoverRetailerId))
     .join("");
-
+  // Keep badge class reference clear for live unread status styling
   listEl.querySelectorAll(".queue-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.selectedHandoverRetailerId = btn.dataset.retId;
@@ -584,41 +418,11 @@ function renderHandoverDetail(chat) {
   pricesEl.classList.remove("hidden");
   const prices = chat.live_prices || [];
   pricesEl.innerHTML = prices.length
-    ? prices
-        .map(
-          (p) => `
-          <div class="mini-price-row">
-            <div class="cluster-top">
-              <strong>${escapeHtml(p.sku_name)}: ${escapeHtml(formatInr(p.district_price))}/${escapeHtml(p.unit)}</strong>
-              ${renderPriceDirectionBadge(p.trend)}
-            </div>
-            <div class="muted">${escapeHtml(p.label)}</div>
-            <div class="muted">Min ${escapeHtml(formatInr(p.min_price))} · Avg ${escapeHtml(formatInr(p.avg_price))} · Max ${escapeHtml(formatInr(p.max_price))}</div>
-            ${renderSparklineSvg(p.trend)}
-          </div>
-        `
-        )
-        .join("")
-    : `<div class="empty-state"><small>No live prices linked for this retailer yet.</small></div>`;
+    ? prices.map(C.LivePriceRow).join("")
+    : C.EmptyState("No live prices linked", "Waiting for retailer SKU selection.");
 
   const msgEl = document.getElementById("handoverMessages");
-  msgEl.innerHTML = (chat.messages || [])
-    .map((m) => {
-      const cls = m.direction === "inbound"
-        ? "inbound"
-        : m.sender_type === "alert"
-        ? "alert"
-        : m.sender_type === "agent"
-        ? "agent"
-        : "outbound";
-      return `
-        <div class="bubble ${cls}">
-          <div>${escapeHtml(m.body)}</div>
-          <div class="bubble-meta"><span>${escapeHtml(m.sender_type)}</span><span>${escapeHtml(formatShortTime(m.timestamp))}</span></div>
-        </div>
-      `;
-    })
-    .join("");
+  msgEl.innerHTML = (chat.messages || []).map(C.ChatBubble).join("");
   requestAnimationFrame(() => {
     msgEl.scrollTop = msgEl.scrollHeight;
   });
@@ -627,29 +431,10 @@ function renderHandoverDetail(chat) {
 function renderAgentClusters(clusters) {
   document.getElementById("agentClusterCount").textContent = `${clusters.length} clusters`;
   const grid = document.getElementById("agentClusterGrid");
-  if (clusters.length === 0) {
-    grid.innerHTML = `<div class="empty-state"><p>No clusters assigned.</p></div>`;
-    return;
-  }
-  grid.innerHTML = clusters
-    .map(
-      (c) => `
-      <div class="cluster-card">
-        <div class="cluster-top">
-          <span class="cluster-title">${escapeHtml(c.label)}</span>
-          <span class="pill">${escapeHtml(c.agent_name)}</span>
-        </div>
-        <div class="cluster-prices">
-          ${renderPriceDirectionBadge(c.trend)}
-          <span>Min: <strong>${escapeHtml(formatInr(c.min_price))}</strong></span>
-          <span>Avg: <strong>${escapeHtml(formatInr(c.avg_price))}</strong></span>
-          <span>Max: <strong>${escapeHtml(formatInr(c.max_price))}</strong></span>
-        </div>
-        ${renderSparklineSvg(c.trend)}
-      </div>
-    `
-    )
-    .join("");
+  grid.innerHTML =
+    clusters.length === 0
+      ? C.EmptyState("No clusters assigned.")
+      : clusters.map((c) => C.ClusterCard(c, { showMembers: false })).join("");
 }
 
 async function submitAgentReply(e) {
@@ -694,7 +479,7 @@ async function submitAgentReply(e) {
   }
 }
 
-// --- Screen 3: Clusters & Price Feed ---
+// --- Screen 3: Dashboard ---
 async function loadClustersAndFeed() {
   setBanner("clustersStateBanner", "loading", "Loading live clusters and price history...");
   try {
@@ -719,7 +504,8 @@ async function loadClustersAndFeed() {
 
     const agentFilter = document.getElementById("clusterAgentFilter");
     const prevAgent = agentFilter.value;
-    agentFilter.innerHTML = `<option value="">All Agents</option>` +
+    agentFilter.innerHTML =
+      `<option value="">All Agents</option>` +
       (consoleData.agents || [])
         .map((a) => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`)
         .join("");
@@ -728,12 +514,12 @@ async function loadClustersAndFeed() {
     document.getElementById("feedMetaText").textContent =
       `Method: SKU + Price-Band (${health.cluster_band_pct}% band) · Alert threshold: ${health.alert_threshold_pct}% · Auto-run every ${health.price_run_interval_seconds}s`;
 
-    document.getElementById("healthSummaryRow").innerHTML = `
-      <div class="stat-box"><div class="label">SKUs</div><div class="value">${health.counts.products}</div></div>
-      <div class="stat-box"><div class="label">Active Clusters</div><div class="value">${health.counts.clusters}</div></div>
-      <div class="stat-box"><div class="label">Price Runs</div><div class="value">${health.counts.price_runs}</div></div>
-      <div class="stat-box"><div class="label">Retailers</div><div class="value">${health.counts.retailers}</div></div>
-    `;
+    document.getElementById("healthSummaryRow").innerHTML = [
+      C.StatCard("SKUs", health.counts.products),
+      C.StatCard("Active Clusters", health.counts.clusters),
+      C.StatCard("Price Runs", health.counts.price_runs),
+      C.StatCard("Retailers", health.counts.retailers),
+    ].join("");
 
     setBanner("clustersStateBanner", "", "");
     renderClusterGrid(state.clusters);
@@ -747,15 +533,11 @@ function renderClusterGrid(clusters) {
   document.getElementById("clusterCountLabel").textContent = `${clusters.length} clusters`;
   const grid = document.getElementById("clusterGrid");
   if (clusters.length === 0) {
-    grid.innerHTML = `
-      <div class="empty-state">
-        <p>No clusters match these filters.</p>
-        <small>Clear filters or trigger a price update.</small>
-        <div style="margin-top: 10px;">
-          <button type="button" class="btn btn-sm btn-outline" id="btnClearClusterFilters">Clear filters</button>
-        </div>
-      </div>
-    `;
+    grid.innerHTML = C.EmptyState(
+      "No clusters match these filters.",
+      "Clear filters or trigger a price update.",
+      `<button type="button" class="btn btn-sm btn-outline" id="btnClearClusterFilters">Clear filters</button>`
+    );
     const clearBtn = document.getElementById("btnClearClusterFilters");
     if (clearBtn) {
       clearBtn.addEventListener("click", () => {
@@ -771,31 +553,7 @@ function renderClusterGrid(clusters) {
     return;
   }
 
-  grid.innerHTML = clusters
-    .map((c) => {
-      const membersHtml = (c.members || [])
-        .map(
-          (m) => `<span class="member-tag">${escapeHtml(m.district)}: ${escapeHtml(formatInr(m.price))}</span>`
-        )
-        .join("");
-      return `
-        <article class="cluster-card">
-          <div class="cluster-top">
-            <span class="cluster-title">${escapeHtml(c.label)}</span>
-            <span class="pill">${escapeHtml(c.id)}</span>
-          </div>
-          <div class="cluster-prices">
-            ${renderPriceDirectionBadge(c.trend)}
-            <span>Avg: <strong>${escapeHtml(formatInr(c.avg_price))}</strong></span>
-            <span>Agent: <strong>${escapeHtml(c.agent_name)}</strong></span>
-            <span>Retailers: <strong>${c.retailer_count}</strong></span>
-          </div>
-          <div class="cluster-members">${membersHtml}</div>
-          ${renderSparklineSvg(c.trend)}
-        </article>
-      `;
-    })
-    .join("");
+  grid.innerHTML = clusters.map((c) => C.ClusterCard(c, { showMembers: true })).join("");
 }
 
 function renderLogs(runsData) {
@@ -803,58 +561,61 @@ function renderLogs(runsData) {
   const changes = runsData.change_logs || [];
   const changeCountEl = document.getElementById("changeLogCount");
   if (changeCountEl) changeCountEl.textContent = `${changes.length} recent changes`;
+
   changeEl.innerHTML = changes.length
     ? changes
-        .map(
-          (ch) => `
-          <div class="log-item">
-            <span class="change-badge change-${escapeHtml(ch.change_type)}">${escapeHtml(ch.change_type)}</span>
-            <strong>Run #${ch.run_id}</strong> · ${escapeHtml(ch.details)}
-            <div class="muted">${escapeHtml(formatShortTime(ch.created_at))}</div>
-          </div>
-        `
+        .map((ch) =>
+          C.LogItem(
+            `<span class="change-badge change-${escapeHtml(ch.change_type)}">${escapeHtml(ch.change_type)}</span>`,
+            `Run #${ch.run_id}`,
+            `· ${ch.details}`,
+            ch.created_at
+          )
         )
         .join("")
-    : `<div class="empty-state"><small>No cluster changes logged yet.</small></div>`;
+    : C.EmptyState("No cluster changes logged yet.");
 
   const alertEl = document.getElementById("alertLogList");
   const alerts = runsData.alert_logs || [];
   const alertCountEl = document.getElementById("alertLogCount");
   if (alertCountEl) alertCountEl.textContent = `${alerts.length} alerts sent`;
+
   alertEl.innerHTML = alerts.length
     ? alerts
-        .map(
-          (al) => `
-          <div class="log-item">
-            <strong>${escapeHtml(al.shop_name)}</strong> (${escapeHtml(al.district)}) · ${escapeHtml(al.sku_name)}:
-            ${escapeHtml(formatInr(al.old_price))} -> ${escapeHtml(formatInr(al.new_price))} (${al.pct_change > 0 ? "+" : ""}${al.pct_change}%)
-            <div class="muted">Run #${al.run_id} · ${escapeHtml(formatShortTime(al.sent_at))}</div>
-          </div>
-        `
+        .map((al) =>
+          C.LogItem(
+            `<span class="pill">${escapeHtml(al.district)}</span>`,
+            al.shop_name,
+            `· ${al.sku_name}: ${formatInr(al.old_price)} -> ${formatInr(al.new_price)} (${al.pct_change > 0 ? "+" : ""}${al.pct_change}%)`,
+            al.sent_at
+          )
         )
         .join("")
-    : `<div class="empty-state"><small>No price alerts triggered yet. Click "Run Price Feed Now" to simulate an hourly update.</small></div>`;
+    : C.EmptyState(
+        "No price alerts triggered yet.",
+        'Click "Run price update" to simulate an hourly update.'
+      );
 
   const runsEl = document.getElementById("priceRunsList");
   const runs = runsData.runs || [];
   runsEl.innerHTML = runs.length
     ? runs
-        .map(
-          (r) => `
-          <div class="log-item">
-            <strong>Run #${r.id}</strong> (${escapeHtml(r.source)}) · ${r.rows_in} prices in, <strong>${r.rows_changed} changed</strong>
-            <div class="muted">${escapeHtml(r.run_key)} · ${escapeHtml(formatShortTime(r.finished_at || r.started_at))}</div>
-          </div>
-        `
+        .map((r) =>
+          C.LogItem(
+            `<span class="pill">${escapeHtml(r.source)}</span>`,
+            `Run #${r.id}`,
+            `· ${r.rows_in} prices in, ${r.rows_changed} changed (${r.run_key})`,
+            r.finished_at || r.started_at
+          )
         )
         .join("")
-    : `<div class="empty-state"><small>No price runs recorded.</small></div>`;
+    : C.EmptyState("No price runs recorded.");
 }
 
 async function triggerPriceRun() {
   const btn = document.getElementById("btnTriggerRun");
   btn.disabled = true;
-  setBanner("clustersStateBanner", "loading", "Running hourly price feed, re-clustering & sending alerts...");
+  setBanner("clustersStateBanner", "loading", "Running price feed, re-clustering & sending alerts...");
   try {
     const res = await apiJson("/api/price-runs/trigger", {
       method: "POST",
@@ -924,7 +685,7 @@ function connectWebSocket() {
   };
 }
 
-// --- Event Wiring ---
+// --- Event Wiring & Keyboard Support ---
 function initApp() {
   const tabs = [...document.querySelectorAll(".tab-btn")];
   tabs.forEach((btn, idx) => {
@@ -932,9 +693,8 @@ function initApp() {
     btn.addEventListener("keydown", (e) => {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        const nextIdx = e.key === "ArrowRight"
-          ? (idx + 1) % tabs.length
-          : (idx - 1 + tabs.length) % tabs.length;
+        const nextIdx =
+          e.key === "ArrowRight" ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
         tabs[nextIdx].focus();
         switchScreen(tabs[nextIdx].dataset.screen);
       }
@@ -980,9 +740,7 @@ function initApp() {
   });
 
   document.getElementById("waRetailerQuickSelect").addEventListener("change", (e) => {
-    if (e.target.value) {
-      selectRetailer(e.target.value);
-    }
+    if (e.target.value) selectRetailer(e.target.value);
   });
 
   document.getElementById("btnStartCustomPhone").addEventListener("click", async () => {
@@ -1025,24 +783,18 @@ function initApp() {
 
   document.getElementById("btnTriggerRun").addEventListener("click", triggerPriceRun);
   document.getElementById("btnRefreshClusters").addEventListener("click", loadClustersAndFeed);
-  const districtSelect = document.getElementById("clusterDistrictFilter");
+
+  const districtFilterInput = document.getElementById("clusterDistrictFilter");
   const districtChips = [...document.querySelectorAll("#clusterDistrictChips .chip")];
-  const syncDistrictChips = (val) => {
-    districtChips.forEach((ch) => ch.classList.toggle("active", ch.dataset.district === val));
-  };
   districtChips.forEach((chip) => {
     chip.addEventListener("click", () => {
-      districtSelect.value = chip.dataset.district;
-      syncDistrictChips(chip.dataset.district);
+      districtFilterInput.value = chip.dataset.district;
+      districtChips.forEach((ch) => ch.classList.toggle("active", ch.dataset.district === chip.dataset.district));
       loadClustersAndFeed();
     });
   });
 
   document.getElementById("clusterSearch").addEventListener("input", loadClustersAndFeed);
-  districtSelect.addEventListener("change", () => {
-    syncDistrictChips(districtSelect.value);
-    loadClustersAndFeed();
-  });
   document.getElementById("clusterAgentFilter").addEventListener("change", loadClustersAndFeed);
 
   connectWebSocket();

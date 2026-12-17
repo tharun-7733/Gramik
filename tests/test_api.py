@@ -245,7 +245,8 @@ def test_three_panel_console_assets_and_live_ws_agent_updates(tmp_path):
         assert "3. Cluster Prices &amp; 24h Trend" in html
 
         js = client.get("/app.js").text
-        assert "unread-badge" in js
+        components_js = client.get("/components.js").text
+        assert "unread-badge" in (js + components_js)
         assert "formatWaitDuration" in js
 
         with client.websocket_connect("/ws") as ws:

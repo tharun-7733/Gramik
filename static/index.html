@@ -229,13 +229,7 @@
         </div>
         <div class="filter-row">
           <input type="search" id="clusterSearch" placeholder="Search SKU, cluster label, or district..." aria-label="Search clusters" />
-          <select id="clusterDistrictFilter" aria-label="Filter clusters by district">
-            <option value="">All Districts</option>
-            <option value="Barabanki">Barabanki</option>
-            <option value="Lucknow">Lucknow</option>
-            <option value="Sitapur">Sitapur</option>
-            <option value="Hardoi">Hardoi</option>
-          </select>
+          <input type="hidden" id="clusterDistrictFilter" value="" />
           <select id="clusterAgentFilter" aria-label="Filter clusters by agent">
             <option value="">All Agents</option>
           </select>
@@ -271,6 +265,7 @@
 
   <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
+  <script src="/components.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

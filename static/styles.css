@@ -1187,3 +1187,39 @@ textarea:hover {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
+
+.pipeline-strip {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.pipe-step {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  border-radius: 8px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+}
+
+.pipe-step strong {
+  color: var(--green-dark);
+}
+
+.pipe-step span {
+  color: var(--muted);
+  font-size: 0.73rem;
+}
+
+@media (min-width: 760px) {
+  .pipeline-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}

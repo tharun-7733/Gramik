@@ -152,11 +152,16 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
                 "alerts_sent": conn.execute("SELECT COUNT(*) FROM price_alert_log").fetchone()[0],
                 "messages": conn.execute("SELECT COUNT(*) FROM message").fetchone()[0],
             }
+            last_row = conn.execute(
+                "SELECT COALESCE(finished_at, started_at) AS ts FROM price_run ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            last_run_at = last_row["ts"] if last_row else None
         return {
             "status": "ok",
             "price_run_interval_seconds": settings.price_run_interval_seconds,
             "alert_threshold_pct": settings.alert_threshold_pct,
             "cluster_band_pct": settings.cluster_band_pct,
+            "last_run_at": last_run_at,
             "counts": counts,
         }
 

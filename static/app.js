@@ -296,6 +296,10 @@ async function loadChatTranscript(phone, { silent = false } = {}) {
     renderDynamicQuickReplies(msgs);
 
     const ctxBar = document.getElementById("retailerContextBar");
+    const assignedAgents = [...new Set((data.clusters || []).map((c) => c.agent_name).filter(Boolean))];
+    const agentBadge = assignedAgents.length
+      ? `<span class="pill handover">Cluster Agent: ${escapeHtml(assignedAgents.join(", "))}</span>`
+      : "";
     const clusterChips = (data.clusters || [])
       .slice(0, 3)
       .map((c) => `<span class="pill">${escapeHtml(c.label)}</span>`)
@@ -305,8 +309,8 @@ async function loadChatTranscript(phone, { silent = false } = {}) {
       ? `<span class="pill">Last Order: #${escapeHtml(latestOrder.order_id)} (${escapeHtml(formatInr(latestOrder.total))})</span>`
       : "";
     ctxBar.innerHTML =
-      clusterChips || orderHtml
-        ? `${clusterChips} ${orderHtml}`
+      agentBadge || clusterChips || orderHtml
+        ? `${agentBadge} ${clusterChips} ${orderHtml}`
         : `<span>Not linked to a cluster yet. Query a product rate or complete onboarding.</span>`;
   } catch (err) {
     setBanner("chatStateBanner", "error", err.message);
@@ -607,8 +611,18 @@ async function loadClustersAndFeed() {
         .join("");
     agentFilter.value = prevAgent;
 
+    const interval = Number(health.price_run_interval_seconds || 120);
+    let nextInText = `Auto-update every ${interval}s`;
+    if (health.last_run_at && interval > 0) {
+      const lastMs = new Date(health.last_run_at).getTime();
+      if (!Number.isNaN(lastMs)) {
+        const elapsed = Math.max(0, Math.floor((Date.now() - lastMs) / 1000));
+        const rem = Math.max(0, interval - (elapsed % interval));
+        nextInText = `Auto-update every ${interval}s (next in ~${rem}s)`;
+      }
+    }
     document.getElementById("feedMetaText").textContent =
-      `Method: SKU + Price-Band (${health.cluster_band_pct}% band) · Alert threshold: ${health.alert_threshold_pct}% · Auto-run every ${health.price_run_interval_seconds}s`;
+      `Method: SKU + Price-Band (${health.cluster_band_pct}% band) · Alert threshold: >=${health.alert_threshold_pct}% · ${nextInText}`;
 
     document.getElementById("healthSummaryRow").innerHTML = [
       C.StatCard("SKUs", health.counts.products),
@@ -616,6 +630,21 @@ async function loadClustersAndFeed() {
       C.StatCard("Price Runs", health.counts.price_runs),
       C.StatCard("Retailers", health.counts.retailers),
     ].join("");
+
+    const pipeEl = document.getElementById("pipelineSteps");
+    if (pipeEl) {
+      const c = health.counts;
+      const pipeData = [
+        ["1. Price feed", `${c.price_runs} runs · ${c.products} SKUs`],
+        ["2. Price clusters", `${c.clusters} clusters rebuilt`],
+        ["3. Cluster alert?", `${c.alerts_sent} WhatsApp alerts`],
+        ["4. Retailer replies", `${c.retailers} shops · ${c.orders} orders`],
+        ["5. Routed to agent", `${c.waiting_chats} waiting · ${c.agents} agents`],
+      ];
+      pipeEl.innerHTML = pipeData
+        .map(([t, s]) => `<li class="pipe-step"><strong>${escapeHtml(t)}</strong><span>${escapeHtml(s)}</span></li>`)
+        .join("");
+    }
 
     const mGrid = document.getElementById("m1m6Grid");
     if (mGrid) {

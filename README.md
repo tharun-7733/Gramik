@@ -85,7 +85,8 @@ Open **http://127.0.0.1:8000** in your browser.
 - `app/routing.py` — M6: Cluster agent routing, overload balancing, agent console queries & replies
 - `app/ws_manager.py` — Real-time WebSocket broadcaster
 - `app/main.py` — FastAPI app, REST/webhook endpoints, and background price feed scheduler
-- `app/seed.py` — Deterministic seed generator (28 SKUs, 4 UP districts, 100 retailers, 3 agents, 24 runs)
+- `app/seed.py` — Deterministic synthetic seed generator (28 SKUs, 4 UP districts, 100 retailers, 3 agents, 24 runs)
+- `static/index.html`, `static/styles.css`, `static/components.js`, `static/app.js` — 360px-responsive plain HTML/CSS/JS UI (Retailer WhatsApp simulator, 3-panel Human Agent console, and System M1–M6 view)
 
 ---
 
@@ -116,7 +117,7 @@ Open **http://127.0.0.1:8000** in your browser.
 - **Method (`sku_price_band_v1`)**:
   1. Group `price_current` records by `sku_id`.
   2. Sort each SKU's district prices ascending.
-  3. Merge contiguous district prices into the same cluster as long as both the total band spread and step gap remain within `max(Rs. 10, price * CLUSTER_BAND_PCT / 100)` (default `1.5%`).
+  3. Merge contiguous district prices into the same cluster as long as both the total band spread and step gap remain within `price * CLUSTER_BAND_PCT / 100` (default `1.5%`, floored at Rs. 1).
   4. When one district spikes or drops beyond `1.5%`, it splits into its own cluster (e.g., `"DAP 50kg, Barabanki and Lucknow, Rs. 1,340-1,360"` vs `"DAP 50kg, Hardoi and Sitapur, Rs. 1,410-1,415"`).
   5. Across runs, candidate clusters are matched to previous `cluster_id`s by maximum `(sku_id, location_id)` overlap so cluster IDs and assigned agents remain stable while `range_changed`, `member_moved`, `created`, and `removed` events are accurately logged.
 - **Update Frequency**:

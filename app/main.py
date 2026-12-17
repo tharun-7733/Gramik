@@ -147,6 +147,10 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
                 "waiting_chats": conn.execute(
                     "SELECT COUNT(*) FROM conversation WHERE state = 'human_handover'"
                 ).fetchone()[0],
+                "change_logs": conn.execute("SELECT COUNT(*) FROM cluster_change_log").fetchone()[0],
+                "orders": conn.execute("SELECT COUNT(*) FROM orders").fetchone()[0],
+                "alerts_sent": conn.execute("SELECT COUNT(*) FROM price_alert_log").fetchone()[0],
+                "messages": conn.execute("SELECT COUNT(*) FROM message").fetchone()[0],
             }
         return {
             "status": "ok",

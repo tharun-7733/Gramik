@@ -1119,3 +1119,65 @@ textarea:hover {
   background: var(--green-light);
 }
 
+
+.panel-toggle {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.panel-toggle .chip.active {
+  background: var(--green-dark);
+  color: #ffffff;
+  border-color: var(--green-dark);
+}
+
+.m1m6-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.m-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  background: var(--surface-subtle);
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.m-card:hover {
+  border-color: var(--green);
+  background: var(--green-light);
+}
+
+.m-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--green-dark);
+}
+
+.m-card-body {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+@media (min-width: 760px) {
+  .m1m6-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1080px) {
+  .m1m6-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

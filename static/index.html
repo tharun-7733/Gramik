@@ -22,17 +22,17 @@
     </div>
 
     <nav class="tabs" role="tablist" aria-label="Main screens">
-      <button class="tab-btn active" data-screen="chat" role="tab" aria-selected="true">WhatsApp</button>
+      <button class="tab-btn active" data-screen="chat" role="tab" aria-selected="true">Retailer (WhatsApp)</button>
       <button class="tab-btn" data-screen="agent" role="tab" aria-selected="false">
-        Agent Console <span class="badge" id="queueBadge">0</span>
+        Human Agent <span class="badge" id="queueBadge">0</span>
       </button>
-      <button class="tab-btn" data-screen="clusters" role="tab" aria-selected="false">Dashboard</button>
+      <button class="tab-btn" data-screen="clusters" role="tab" aria-selected="false">System (M1–M6)</button>
     </nav>
   </header>
 
   <main class="container" id="appMain">
     <!-- GUIDED DEMO BAR -->
-    <details id="demoGuideBar" class="card demo-bar collapsible-panel" open>
+    <details id="demoGuideBar" class="card demo-bar collapsible-panel">
       <summary class="panel-summary">
         <div class="demo-title-wrap">
           <span class="pill demo-pill">Demo Guide</span>
@@ -138,7 +138,7 @@
         <div class="toolbar-row">
           <div>
             <h2>Human Agent Console</h2>
-            <p class="muted">Handle handed-over retailer chats with live cluster prices</p>
+            <p class="muted">See live prices &amp; clusters you own, see waiting retailers, and reply on WhatsApp from one screen.</p>
           </div>
           <div class="toolbar-actions">
             <select id="agentSelect" aria-label="Select human agent">
@@ -196,13 +196,20 @@
         <div class="card">
           <div class="card-header">
             <h3>3. Cluster Prices &amp; 24h Trend</h3>
-            <span class="muted" id="pricesContextDistrict">Live</span>
+            <div class="panel-toggle" role="group" aria-label="Panel 3 view">
+              <button type="button" class="chip active" id="btnPanelRetailerPrices">Retailer Prices</button>
+              <button type="button" class="chip" id="btnPanelOwnedClusters">Owned Clusters</button>
+            </div>
           </div>
-          <div id="handoverPricesEmpty" class="empty-state">
-            <p>No cluster prices selected.</p>
-            <small>Select a waiting retailer to see their district cluster prices and 24-hour trends.</small>
+          <span class="muted" id="pricesContextDistrict">Live</span>
+          <div id="panel3RetailerView">
+            <div id="handoverPricesEmpty" class="empty-state">
+              <p>No cluster prices selected.</p>
+              <small>Select a waiting retailer to see their district cluster prices and 24-hour trends.</small>
+            </div>
+            <div id="handoverLivePrices" class="mini-price-list hidden"></div>
           </div>
-          <div id="handoverLivePrices" class="mini-price-list hidden"></div>
+          <div id="panel3OwnedView" class="mini-price-list hidden"></div>
         </div>
       </div>
 
@@ -222,8 +229,8 @@
       <div class="card toolbar-card">
         <div class="toolbar-row">
           <div>
-            <h2>Price Feed &amp; Dynamic Clusters</h2>
-            <p class="muted" id="feedMetaText">Method: SKU + Price-Band Clustering (1.5% band)</p>
+            <h2>System Engine (M1–M6)</h2>
+            <p class="muted" id="feedMetaText">Take in hourly prices, keep history, re-cluster, send alerts, route chats, and log every message.</p>
           </div>
           <div class="toolbar-actions">
             <button type="button" class="btn btn-primary" id="btnTriggerRun">Run price update</button>
@@ -232,6 +239,7 @@
         </div>
         <div id="clustersStateBanner" class="state-banner hidden"></div>
         <div id="healthSummaryRow" class="stats-row"></div>
+        <div id="m1m6Grid" class="m1m6-grid"></div>
       </div>
 
       <div class="card">

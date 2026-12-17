@@ -314,3 +314,18 @@ def test_newly_onboarded_retailer_appears_in_retailers_list_above_limit_100(tmp_
         retailers = client.get("/api/retailers").json()["retailers"]
         phones = {r["phone"] for r in retailers}
         assert new_phone in phones
+
+
+def test_users_mapping_and_m1_m6_status_strip(tmp_path):
+    app = _make_test_app(tmp_path)
+    with TestClient(app) as client:
+        counts = client.get("/health").json()["counts"]
+        for key in ("change_logs", "orders", "alerts_sent", "messages"):
+            assert key in counts
+
+        html = client.get("/").text
+        assert "Retailer (WhatsApp)" in html
+        assert "Human Agent" in html
+        assert "System (M1–M6)" in html
+        assert "m1m6Grid" in html
+        assert "btnPanelOwnedClusters" in html

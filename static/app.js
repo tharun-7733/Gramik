@@ -517,10 +517,19 @@ function renderHandoverDetail(chat) {
 function renderAgentClusters(clusters) {
   document.getElementById("agentClusterCount").textContent = `${clusters.length} clusters`;
   const grid = document.getElementById("agentClusterGrid");
-  grid.innerHTML =
+  const html =
     clusters.length === 0
       ? C.EmptyState("No clusters assigned.")
       : clusters.map((c) => C.ClusterCard(c, { showMembers: false })).join("");
+  grid.innerHTML = html;
+
+  const panel3Owned = document.getElementById("panel3OwnedView");
+  if (panel3Owned) {
+    panel3Owned.innerHTML =
+      clusters.length === 0
+        ? C.EmptyState("No clusters assigned.")
+        : clusters.slice(0, 15).map((c) => C.ClusterCard(c, { showMembers: false })).join("");
+  }
 }
 
 async function submitAgentReply(e) {
@@ -607,6 +616,44 @@ async function loadClustersAndFeed() {
       C.StatCard("Price Runs", health.counts.price_runs),
       C.StatCard("Retailers", health.counts.retailers),
     ].join("");
+
+    const mGrid = document.getElementById("m1m6Grid");
+    if (mGrid) {
+      const c = health.counts;
+      const modules = [
+        { code: "M1", title: "Hourly Price Feed", stat: `${c.price_runs} runs`, sub: `${c.products} SKUs · ${c.locations} districts`, target: "panelAlertRuns" },
+        { code: "M2", title: "Price Clustering", stat: `${c.clusters} clusters`, sub: `${health.cluster_band_pct}% SKU band`, target: "clusterGrid" },
+        { code: "M3", title: "Auto Cluster Update", stat: `${c.change_logs} logs`, sub: "Range & moves logged", target: "panelChangeLog" },
+        { code: "M4", title: "WhatsApp Chat", stat: `${c.orders} orders`, sub: `${c.messages} msgs logged`, screen: "chat" },
+        { code: "M5", title: "Price Alerts", stat: `${c.alerts_sent} sent`, sub: `>=${health.alert_threshold_pct}% move, 1x/change`, target: "panelAlertRuns" },
+        { code: "M6", title: "Agent Handover", stat: `${c.waiting_chats} waiting`, sub: `${c.agents} active agents`, screen: "agent" },
+      ];
+      mGrid.innerHTML = modules
+        .map(
+          (m) => `
+          <button type="button" class="m-card" data-screen="${escapeHtml(m.screen || "")}" data-target="${escapeHtml(m.target || "")}">
+            <div class="m-card-head">
+              <span>${escapeHtml(m.code)} · ${escapeHtml(m.title)}</span>
+            </div>
+            <div class="m-card-body"><strong>${escapeHtml(m.stat)}</strong> · ${escapeHtml(m.sub)}</div>
+          </button>
+        `
+        )
+        .join("");
+      mGrid.querySelectorAll(".m-card").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.screen) {
+            switchScreen(btn.dataset.screen);
+          } else if (btn.dataset.target) {
+            const el = document.getElementById(btn.dataset.target);
+            if (el) {
+              if (el.tagName === "DETAILS") el.setAttribute("open", "");
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }
+        });
+      });
+    }
 
     setBanner("clustersStateBanner", "", "");
     renderClusterGrid(state.clusters);
@@ -871,6 +918,20 @@ function initApp() {
     loadAgentConsole();
   });
   document.getElementById("btnRefreshAgent").addEventListener("click", loadAgentConsole);
+
+  const btnP3Retailer = document.getElementById("btnPanelRetailerPrices");
+  const btnP3Owned = document.getElementById("btnPanelOwnedClusters");
+  if (btnP3Retailer && btnP3Owned) {
+    const setPanel3Tab = (showOwned) => {
+      btnP3Retailer.classList.toggle("active", !showOwned);
+      btnP3Owned.classList.toggle("active", showOwned);
+      document.getElementById("panel3RetailerView").classList.toggle("hidden", showOwned);
+      document.getElementById("panel3OwnedView").classList.toggle("hidden", !showOwned);
+      document.getElementById("pricesContextDistrict").textContent = showOwned ? "Owned by selected agent" : "Live";
+    };
+    btnP3Retailer.addEventListener("click", () => setPanel3Tab(false));
+    btnP3Owned.addEventListener("click", () => setPanel3Tab(true));
+  }
   document.getElementById("agentReplyForm").addEventListener("submit", submitAgentReply);
 
   document.getElementById("btnInsertBestRate").addEventListener("click", () => {

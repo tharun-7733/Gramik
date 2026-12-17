@@ -528,21 +528,26 @@ textarea:hover {
   min-height: 290px;
   max-height: 390px;
   overflow-y: auto;
-  padding: var(--space-3);
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 6px;
   scrollbar-width: thin;
 }
 
 .bubble {
   max-width: 86%;
-  padding: 8px 11px;
+  padding: 6px 10px;
   border-radius: 10px;
   font-size: 0.85rem;
-  white-space: pre-wrap;
+  line-height: 1.35;
+  white-space: normal;
   word-break: break-word;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.bubble-text {
+  white-space: pre-wrap;
 }
 
 .bubble.inbound {
@@ -572,9 +577,10 @@ textarea:hover {
 .bubble-meta {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
+  gap: 8px;
+  margin-top: 3px;
   font-size: 0.68rem;
+  line-height: 1.1;
   color: var(--muted);
 }
 

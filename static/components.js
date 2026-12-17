@@ -125,7 +125,7 @@ window.GramikComponents = (() => {
         : "Gramik Bot";
     return `
       <div class="bubble ${cls}">
-        <div class="bubble-text">${escapeHtml(m.body)}</div>
+        <div class="bubble-text">${escapeHtml(String(m.body || "").trim())}</div>
         <div class="bubble-meta">
           <span>${escapeHtml(senderLabel)}</span>
           <span>${escapeHtml(formatShortTime(m.timestamp))}</span>

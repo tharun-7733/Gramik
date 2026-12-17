@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gramik · WhatsApp Price Clusters</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-row">
+      <div class="brand">
+        <span class="brand-mark">G</span>
+        <div>
+          <h1>Gramik Price Clusters</h1>
+          <p class="subtitle">B2B Agri-Input WhatsApp Trading</p>
+        </div>
+      </div>
+      <div class="ws-pill" id="wsStatus" aria-live="polite">
+        <span class="dot"></span>
+        <span id="wsStatusText">Connecting...</span>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Main screens">
+      <button class="tab-btn active" data-screen="chat" role="tab" aria-selected="true">WhatsApp</button>
+      <button class="tab-btn" data-screen="agent" role="tab" aria-selected="false">
+        Agent Console <span class="badge" id="queueBadge">0</span>
+      </button>
+      <button class="tab-btn" data-screen="clusters" role="tab" aria-selected="false">Dashboard</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- SCREEN 1: WHATSAPP CHAT SIMULATOR -->
+    <section id="screen-chat" class="screen active" aria-label="WhatsApp Chat Simulator">
+      <div class="panel-grid chat-layout">
+        <details id="panelRetailerSelector" class="card retailer-panel collapsible-panel" open>
+          <summary class="panel-summary">
+            <h2>Retailer Selector</h2>
+            <span class="summary-meta">100 shops · Tap to toggle</span>
+          </summary>
+          <div class="panel-body">
+            <div class="card-header">
+              <span class="muted">Filter or add a new phone</span>
+              <button type="button" class="btn btn-sm btn-outline" id="btnNewRetailer">+ New Phone</button>
+            </div>
+
+          <div class="filter-row">
+            <input type="search" id="retailerSearch" placeholder="Search shop, phone, district..." />
+            <select id="retailerDistrictFilter" aria-label="Filter retailers by district">
+              <option value="">All Districts</option>
+              <option value="Barabanki">Barabanki</option>
+              <option value="Lucknow">Lucknow</option>
+              <option value="Sitapur">Sitapur</option>
+              <option value="Hardoi">Hardoi</option>
+            </select>
+          </div>
+
+          <div id="newPhoneForm" class="inline-form hidden">
+            <input type="tel" id="customPhoneInput" placeholder="e.g. 919876543210" />
+            <button type="button" class="btn btn-sm btn-primary" id="btnStartCustomPhone">Open Chat</button>
+          </div>
+
+            <div id="retailerListState" class="state-banner hidden"></div>
+            <div id="retailerList" class="retailer-list"></div>
+          </div>
+        </details>
+
+        <div class="card wa-shell">
+          <div class="wa-header">
+            <div class="wa-avatar" id="waAvatar">G</div>
+            <div class="wa-title">
+              <strong id="waShopName">Select a retailer</strong>
+              <span id="waShopMeta">Pick a shop or start a new phone to test onboarding</span>
+            </div>
+            <span class="state-chip" id="waConvState">idle</span>
+          </div>
+
+          <div class="wa-switcher-bar">
+            <select id="waRetailerQuickSelect" aria-label="Quick switch retailer">
+              <option value="">Switch retailer...</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" id="btnQuickNewPhone">+ New</button>
+          </div>
+
+          <div id="chatStateBanner" class="state-banner hidden"></div>
+
+          <div class="wa-messages" id="waMessages">
+            <div class="empty-state">
+              <p>No messages yet.</p>
+              <small>Send "Namaste" or "DAP ka rate" below to start chatting.</small>
+            </div>
+          </div>
+
+          <div id="dynamicQuickReplies" class="dynamic-quick-replies hidden" aria-label="Numbered quick replies"></div>
+
+          <div class="quick-chips" aria-label="Quick test messages">
+            <button type="button" class="chip" data-msg="Namaste">Namaste</button>
+            <button type="button" class="chip" data-msg="DAP ka rate">DAP ka rate</button>
+            <button type="button" class="chip" data-msg="Urea ka bhav">Urea</button>
+            <button type="button" class="chip" data-msg="20">20</button>
+            <button type="button" class="chip" data-msg="status">status</button>
+          </div>
+
+          <form id="waForm" class="wa-input-bar">
+            <input type="text" id="waInput" placeholder="Type WhatsApp message..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary" id="waSendBtn">Send</button>
+          </form>
+
+          <div class="retailer-context" id="retailerContextBar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: HUMAN AGENT CONSOLE -->
+    <section id="screen-agent" class="screen" aria-label="Human Agent Console">
+      <div class="card toolbar-card">
+        <div class="toolbar-row">
+          <div>
+            <h2>Human Agent Console</h2>
+            <p class="muted">Handle handed-over retailer chats with live cluster prices</p>
+          </div>
+          <div class="toolbar-actions">
+            <select id="agentSelect" aria-label="Select human agent">
+              <option value="">All Agents</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline" id="btnRefreshAgent">Refresh</button>
+          </div>
+        </div>
+        <div id="agentStateBanner" class="state-banner hidden"></div>
+        <div id="agentStatsRow" class="stats-row"></div>
+      </div>
+
+      <div class="panel-grid agent-three-panels">
+        <!-- Panel 1: Waiting Queue with Unread Counts & Wait Time -->
+        <div class="card">
+          <div class="card-header">
+            <h3>1. Waiting Queue</h3>
+            <span class="muted" id="queueCountText">0 waiting</span>
+          </div>
+          <div id="agentQueueList" class="queue-list"></div>
+        </div>
+
+        <!-- Panel 2: Live Chat -->
+        <div class="card">
+          <div class="card-header">
+            <h3 id="activeHandoverTitle">2. Live Chat</h3>
+            <span class="muted" id="activeHandoverMeta">Select a waiting chat</span>
+          </div>
+
+          <div id="handoverEmpty" class="empty-state">
+            <p>No waiting chat selected.</p>
+            <small>Select a retailer from the waiting queue, or ask for an agent from the WhatsApp tab.</small>
+          </div>
+
+          <div id="handoverDetail" class="hidden">
+            <div id="handoverMessages" class="mini-transcript live-chat-box"></div>
+            <div id="agentReplyState" class="state-banner hidden"></div>
+            <form id="agentReplyForm" class="reply-form">
+              <textarea id="agentReplyInput" rows="2" placeholder="Reply to retailer on WhatsApp..."></textarea>
+              <div class="reply-actions">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="resolveHandoverChk" />
+                  Return chat to bot
+                </label>
+                <div class="btn-group">
+                  <button type="button" class="btn btn-sm btn-outline" id="btnInsertBestRate">Insert Live Rate</button>
+                  <button type="submit" class="btn btn-primary" id="agentReplyBtn">Send Reply</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Panel 3: Cluster Prices with 24-Hour Trend -->
+        <div class="card">
+          <div class="card-header">
+            <h3>3. Cluster Prices &amp; 24h Trend</h3>
+            <span class="muted" id="pricesContextDistrict">Live</span>
+          </div>
+          <div id="handoverPricesEmpty" class="empty-state">
+            <p>No cluster prices selected.</p>
+            <small>Select a waiting retailer to see their district cluster prices and 24-hour trends.</small>
+          </div>
+          <div id="handoverLivePrices" class="mini-price-list hidden"></div>
+        </div>
+      </div>
+
+      <details id="panelAgentClusters" class="card collapsible-panel" open>
+        <summary class="panel-summary">
+          <h3>Assigned Clusters &amp; 24h Price Trend</h3>
+          <span class="muted" id="agentClusterCount">0 clusters</span>
+        </summary>
+        <div class="panel-body">
+          <div id="agentClusterGrid" class="cluster-grid"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- SCREEN 3: CLUSTERS & HOURLY PRICE FEED -->
+    <section id="screen-clusters" class="screen" aria-label="Price Clusters and Hourly Feed">
+      <div class="card toolbar-card">
+        <div class="toolbar-row">
+          <div>
+            <h2>Price Feed &amp; Dynamic Clusters</h2>
+            <p class="muted" id="feedMetaText">Method: SKU + Price-Band Clustering (1.5% band)</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-primary" id="btnTriggerRun">Run price update</button>
+            <button type="button" class="btn btn-sm btn-outline" id="btnRefreshClusters">Refresh</button>
+          </div>
+        </div>
+        <div id="clustersStateBanner" class="state-banner hidden"></div>
+        <div id="healthSummaryRow" class="stats-row"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Live Price Clusters</h3>
+          <span class="muted" id="clusterCountLabel">0 clusters</span>
+        </div>
+        <div class="district-chips" id="clusterDistrictChips" role="group" aria-label="District quick filters">
+          <button type="button" class="chip active" data-district="">All Districts</button>
+          <button type="button" class="chip" data-district="Barabanki">Barabanki</button>
+          <button type="button" class="chip" data-district="Lucknow">Lucknow</button>
+          <button type="button" class="chip" data-district="Sitapur">Sitapur</button>
+          <button type="button" class="chip" data-district="Hardoi">Hardoi</button>
+        </div>
+        <div class="filter-row">
+          <input type="search" id="clusterSearch" placeholder="Search SKU, cluster label, or district..." aria-label="Search clusters" />
+          <select id="clusterDistrictFilter" aria-label="Filter clusters by district">
+            <option value="">All Districts</option>
+            <option value="Barabanki">Barabanki</option>
+            <option value="Lucknow">Lucknow</option>
+            <option value="Sitapur">Sitapur</option>
+            <option value="Hardoi">Hardoi</option>
+          </select>
+          <select id="clusterAgentFilter" aria-label="Filter clusters by agent">
+            <option value="">All Agents</option>
+          </select>
+        </div>
+        <div id="clusterGrid" class="cluster-grid"></div>
+      </div>
+
+      <div class="panel-grid logs-layout">
+        <details id="panelChangeLog" class="card collapsible-panel" open>
+          <summary class="panel-summary">
+            <h3>Cluster Change Log</h3>
+            <span class="muted" id="changeLogCount">created / removed / range / moved</span>
+          </summary>
+          <div class="panel-body">
+            <div id="changeLogList" class="log-list"></div>
+          </div>
+        </details>
+
+        <details id="panelAlertRuns" class="card collapsible-panel" open>
+          <summary class="panel-summary">
+            <h3>Price Alert Log &amp; Hourly Runs</h3>
+            <span class="muted" id="alertLogCount">1% threshold alerts</span>
+          </summary>
+          <div class="panel-body">
+            <div id="alertLogList" class="log-list"></div>
+            <h4 class="subhead">Recent Price Runs</h4>
+            <div id="priceRunsList" class="log-list"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -388,7 +388,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
                 dict(r)
                 for r in conn.execute(
                     """
-                    SELECT pal.id, pal.run_id, pal.cluster_id, pal.retailer_id, r.shop_name,
+                    SELECT pal.id, pal.run_id, pal.cluster_id, pal.retailer_id, r.phone AS retailer_phone, r.shop_name,
                            r.district, p.name AS sku_name, pal.old_price, pal.new_price,
                            pal.pct_change, pal.sent_at
                     FROM price_alert_log pal

@@ -233,14 +233,19 @@ window.GramikComponents = (() => {
     `;
   }
 
-  function LogItem(badgeHtml, headline, detail, timestamp) {
+  function LogItem(badgeHtml, headline, detail, timestamp, clickPhone = "") {
+    const cls = clickPhone ? "log-item clickable" : "log-item";
+    const attr = clickPhone
+      ? ` data-alert-phone="${escapeHtml(clickPhone)}" role="button" tabindex="0"`
+      : "";
+    const hint = clickPhone ? ` <span class="muted">· Open chat →</span>` : "";
     return `
-      <div class="log-item">
+      <div class="${cls}"${attr}>
         <div class="log-head">
           ${badgeHtml}
           <span class="muted">${escapeHtml(formatShortTime(timestamp))}</span>
         </div>
-        <div class="log-body"><strong>${escapeHtml(headline)}</strong> ${escapeHtml(detail)}</div>
+        <div class="log-body"><strong>${escapeHtml(headline)}</strong> ${escapeHtml(detail)}${hint}</div>
       </div>
     `;
   }

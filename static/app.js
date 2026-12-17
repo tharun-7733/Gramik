@@ -7,6 +7,9 @@ const renderPriceDirectionBadge = C.PriceDirectionBadge;
 
 const state = {
   activeScreen: "chat",
+  splitMode: false,
+  lastAlertedPhone: null,
+  lastAlertedShop: null,
   retailers: [],
   selectedPhone: null,
   selectedRetailerId: null,
@@ -56,10 +59,69 @@ async function apiJson(url, options = {}) {
   return data;
 }
 
-// --- Screen Switching ---
+function formatConvStateLabel(convState) {
+  const labels = {
+    onboarding_lang: "Onboarding: Language",
+    onboarding_shop: "Onboarding: Shop Name",
+    onboarding_pin: "Onboarding: Pin Code",
+    bot: "Bot Ready",
+    awaiting_qty: "Entering Qty",
+    awaiting_confirm: "Confirming Order",
+    human_handover: "With Human Agent",
+  };
+  return labels[convState] || convState;
+}
+
+function getWhatsAppHelperHint(convState, msgs) {
+  if (convState === "human_handover") {
+    return "Chat is with a human agent. Reply from the Agent Console, or type 'menu' to return to the bot.";
+  }
+  if (convState === "awaiting_qty") {
+    return "Enter bag/bottle quantity (e.g. 20), or send 0 to cancel.";
+  }
+  if (convState === "awaiting_confirm") {
+    return "Tap 1 to Confirm order, 2 to Edit quantity, or 3 to Cancel.";
+  }
+  if (convState.startsWith("onboarding_")) {
+    return "Follow the onboarding prompt above, or tap 1 for Hindi / 2 for English.";
+  }
+  if (!msgs || msgs.length === 0) {
+    return "Start by tapping 'Namaste' or 'DAP ka rate' below.";
+  }
+  return "Type any Hindi/English product name (e.g. DAP ka rate, Urea), 'status', or tap a quick reply.";
+}
+
+function setDemoHint(text) {
+  const el = document.getElementById("demoStepHint");
+  if (el) el.textContent = text;
+}
+
+// --- Screen Switching & Split Demo Mode ---
+function setSplitMode(enabled) {
+  state.splitMode = enabled;
+  const mainEl = document.getElementById("appMain");
+  const splitBtn = document.getElementById("btnSplitDemo");
+  if (mainEl) mainEl.classList.toggle("split-mode", enabled);
+  if (splitBtn) {
+    splitBtn.classList.toggle("active", enabled);
+    splitBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
+  }
+  if (enabled) {
+    document.querySelectorAll(".tab-btn[data-screen]").forEach((btn) => {
+      btn.classList.remove("active");
+      btn.setAttribute("aria-selected", "false");
+    });
+    loadAgentConsole();
+  }
+}
+
 function switchScreen(screenName) {
+  if (!screenName) return;
+  if (state.splitMode) {
+    setSplitMode(false);
+  }
   state.activeScreen = screenName;
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
+  document.querySelectorAll(".tab-btn[data-screen]").forEach((btn) => {
     const active = btn.dataset.screen === screenName;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
@@ -243,6 +305,9 @@ async function loadChatTranscript(phone) {
       msgBox.innerHTML = msgs.map(C.ChatBubble).join("");
       scrollChatToBottom();
     }
+    document.getElementById("waConvState").textContent = formatConvStateLabel(convState);
+    const hintEl = document.getElementById("waHelperHint");
+    if (hintEl) hintEl.textContent = getWhatsAppHelperHint(convState, msgs);
     renderDynamicQuickReplies(msgs);
 
     const ctxBar = document.getElementById("retailerContextBar");
@@ -587,7 +652,8 @@ function renderLogs(runsData) {
             `<span class="pill">${escapeHtml(al.district)}</span>`,
             al.shop_name,
             `· ${al.sku_name}: ${formatInr(al.old_price)} -> ${formatInr(al.new_price)} (${al.pct_change > 0 ? "+" : ""}${al.pct_change}%)`,
-            al.sent_at
+            al.sent_at,
+            al.retailer_phone || ""
           )
         )
         .join("")
@@ -595,6 +661,23 @@ function renderLogs(runsData) {
         "No price alerts triggered yet.",
         'Click "Run price update" to simulate an hourly update.'
       );
+
+  alertEl.querySelectorAll(".log-item.clickable").forEach((el) => {
+    const openChat = async () => {
+      const phone = el.dataset.alertPhone;
+      if (!phone) return;
+      switchScreen("chat");
+      await selectRetailer(phone);
+      showToast("Opened alerted retailer chat in WhatsApp.", "info");
+    };
+    el.addEventListener("click", openChat);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openChat();
+      }
+    });
+  });
 
   const runsEl = document.getElementById("priceRunsList");
   const runs = runsData.runs || [];
@@ -624,11 +707,17 @@ async function triggerPriceRun() {
     });
     const run = res.run || {};
     const cl = res.clustering || {};
-    const alertCount = (res.alerts || []).length;
+    const alerts = res.alerts || [];
+    const alertCount = alerts.length;
+    if (alertCount > 0) {
+      state.lastAlertedPhone = alerts[0].retailer_phone;
+      state.lastAlertedShop = alerts[0].shop_name;
+    }
     await loadClustersAndFeed();
     const summaryMsg = `Run #${run.run_id}: ${run.rows_changed} prices changed, ${cl.changes_count || 0} cluster updates, ${alertCount} alerts sent.`;
     setBanner("clustersStateBanner", "success", summaryMsg);
     showToast(summaryMsg, "success");
+    return res;
   } catch (err) {
     setBanner("clustersStateBanner", "error", err.message);
     showToast(err.message, "error");
@@ -687,7 +776,7 @@ function connectWebSocket() {
 
 // --- Event Wiring & Keyboard Support ---
 function initApp() {
-  const tabs = [...document.querySelectorAll(".tab-btn")];
+  const tabs = [...document.querySelectorAll(".tab-btn[data-screen]")];
   tabs.forEach((btn, idx) => {
     btn.addEventListener("click", () => switchScreen(btn.dataset.screen));
     btn.addEventListener("keydown", (e) => {
@@ -711,7 +800,7 @@ function initApp() {
 
   let lastIsMobile = window.innerWidth < 760;
   const applyMobilePanelState = (isMobile) => {
-    ["panelRetailerSelector", "panelAgentClusters", "panelChangeLog", "panelAlertRuns"].forEach((id) => {
+    ["demoGuideBar", "panelRetailerSelector", "panelAgentClusters", "panelChangeLog", "panelAlertRuns"].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) return;
       if (isMobile) el.removeAttribute("open");
@@ -796,6 +885,108 @@ function initApp() {
 
   document.getElementById("clusterSearch").addEventListener("input", loadClustersAndFeed);
   document.getElementById("clusterAgentFilter").addEventListener("change", loadClustersAndFeed);
+
+  const splitBtn = document.getElementById("btnSplitDemo");
+  if (splitBtn) {
+    splitBtn.addEventListener("click", () => setSplitMode(!state.splitMode));
+  }
+
+  // Guided Demo Steps (calls real APIs end-to-end)
+  document.getElementById("btnDemoStep1").addEventListener("click", async () => {
+    setDemoHint("Step 1: Running price update, re-clustering, and dispatching WhatsApp alerts...");
+    const res = await triggerPriceRun();
+    if (res && res.alerts && res.alerts.length > 0) {
+      setDemoHint(`Step 1 done: ${res.alerts.length} alerts sent (e.g. ${res.alerts[0].shop_name}). Now click Step 2!`);
+    } else {
+      setDemoHint("Step 1 done: Price run completed. Click Step 1 again for a >1% alert or click Step 2.");
+    }
+  });
+
+  document.getElementById("btnDemoStep2").addEventListener("click", async () => {
+    let targetPhone = state.lastAlertedPhone;
+    if (!targetPhone) {
+      const runs = await apiJson("/api/price-runs?limit=5");
+      const firstAlert = (runs.alert_logs || []).find((a) => a.retailer_phone);
+      if (firstAlert) {
+        targetPhone = firstAlert.retailer_phone;
+        state.lastAlertedShop = firstAlert.shop_name;
+      }
+    }
+    if (!targetPhone && state.retailers.length > 0) {
+      targetPhone = state.retailers[0].phone;
+    }
+    if (targetPhone) {
+      if (!state.splitMode) {
+        if (window.innerWidth >= 1080) setSplitMode(true);
+        else switchScreen("chat");
+      }
+      await selectRetailer(targetPhone);
+      setDemoHint(`Step 2 done: Opened ${state.lastAlertedShop || targetPhone}. Now click Step 3 to ask for an agent!`);
+      showToast("Opened alerted retailer chat.", "info");
+    }
+  });
+
+  document.getElementById("btnDemoStep3").addEventListener("click", async () => {
+    if (!state.selectedPhone) return;
+    const quickBtns = [...document.querySelectorAll("#dynamicQuickReplies .quick-reply-btn")];
+    const agentBtn = quickBtns.find((b) => /agent/i.test(b.textContent));
+    const msgToSend = agentBtn ? agentBtn.dataset.num : "Agent se baat karein";
+    await sendWhatsAppMessage(msgToSend);
+    await loadAgentConsole();
+    if (state.selectedRetailerId) {
+      state.selectedHandoverRetailerId = state.selectedRetailerId;
+      renderAgentQueue((state.agentConsole && state.agentConsole.queue) || []);
+    }
+    if (!state.splitMode && window.innerWidth >= 1080) {
+      setSplitMode(true);
+    }
+    setDemoHint("Step 3 done: Retailer handed over to the cluster's agent! Now click Step 4 to reply.");
+  });
+
+  document.getElementById("btnDemoStep4").addEventListener("click", async () => {
+    await loadAgentConsole();
+    const queue = (state.agentConsole && state.agentConsole.queue) || [];
+    const chat =
+      queue.find((q) => q.retailer_id === state.selectedRetailerId) ||
+      queue.find((q) => q.retailer_id === state.selectedHandoverRetailerId) ||
+      queue[0];
+    if (!chat) {
+      showToast("No waiting chat in queue yet. Run Step 3 first.", "error");
+      return;
+    }
+    state.selectedHandoverRetailerId = chat.retailer_id;
+    renderAgentQueue(queue);
+    const topPrice = (chat.live_prices || [])[0];
+    const owner = (chat.owner_name || "Ji").split(" ")[0];
+    const replyText = topPrice
+      ? `Namaste ${owner} ji, ${topPrice.sku_name} ka aaj ka best rate ${formatInr(topPrice.district_price)} hai. Kitne bag chahiye?`
+      : `Namaste ${owner} ji, aaj ka best rate ready hai. Kitna chahiye?`;
+    document.getElementById("agentReplyInput").value = replyText;
+    await apiJson("/api/agent/reply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agent_id: chat.agent_id || "AGT-1",
+        retailer_id: chat.retailer_id,
+        text: replyText,
+        resolve_handover: false,
+      }),
+    });
+    document.getElementById("agentReplyInput").value = "";
+    await loadAgentConsole();
+    await selectRetailer(chat.phone);
+    setDemoHint("Step 4 done: Agent reply delivered live to WhatsApp!");
+    showToast("Demo flow complete: Agent reply shown in WhatsApp.", "success");
+  });
+
+  document.getElementById("btnDemoNewShop").addEventListener("click", async () => {
+    const randSuffix = String(Math.floor(10000000 + Math.random() * 89999999));
+    const freshPhone = `9199${randSuffix}`;
+    if (!state.splitMode) switchScreen("chat");
+    await selectRetailer(freshPhone);
+    await sendWhatsAppMessage("Namaste");
+    setDemoHint(`Started fresh onboarding for ${freshPhone}. Tap '1. Hindi' or '2. English'!`);
+  });
 
   connectWebSocket();
   loadRetailers();

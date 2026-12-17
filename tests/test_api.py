@@ -284,3 +284,21 @@ def test_dashboard_controls_filters_indicators_and_polish_assets(tmp_path):
         filtered = client.get("/api/clusters", params={"district": "Lucknow", "search": "DAP"}).json()["clusters"]
         assert len(filtered) >= 1
         assert all(any(m["district"] == "Lucknow" for m in c["members"]) for c in filtered)
+
+
+def test_demo_walkthrough_split_view_and_alert_phone_link(tmp_path):
+    app = _make_test_app(tmp_path)
+    with TestClient(app) as client:
+        html = client.get("/").text
+        for elem_id in ("btnSplitDemo", "demoGuideBar", "btnDemoStep1", "btnDemoStep4", "waHelperHint"):
+            assert elem_id in html
+
+        js = client.get("/app.js").text
+        assert "setSplitMode" in js
+        assert "formatConvStateLabel" in js
+
+        # Trigger a run and confirm alert_logs include retailer_phone for click-to-open chat
+        client.post("/api/price-runs/trigger", json={"shock_skus": 6})
+        runs = client.get("/api/price-runs").json()
+        if runs["alert_logs"]:
+            assert "retailer_phone" in runs["alert_logs"][0]

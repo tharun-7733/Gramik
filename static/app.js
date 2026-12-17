@@ -7,7 +7,6 @@ const renderPriceDirectionBadge = C.PriceDirectionBadge;
 
 const state = {
   activeScreen: "chat",
-  splitMode: false,
   lastAlertedPhone: null,
   lastAlertedShop: null,
   retailers: [],
@@ -96,30 +95,9 @@ function setDemoHint(text) {
   if (el) el.textContent = text;
 }
 
-// --- Screen Switching & Split Demo Mode ---
-function setSplitMode(enabled) {
-  state.splitMode = enabled;
-  const mainEl = document.getElementById("appMain");
-  const splitBtn = document.getElementById("btnSplitDemo");
-  if (mainEl) mainEl.classList.toggle("split-mode", enabled);
-  if (splitBtn) {
-    splitBtn.classList.toggle("active", enabled);
-    splitBtn.setAttribute("aria-pressed", enabled ? "true" : "false");
-  }
-  if (enabled) {
-    document.querySelectorAll(".tab-btn[data-screen]").forEach((btn) => {
-      btn.classList.remove("active");
-      btn.setAttribute("aria-selected", "false");
-    });
-    loadAgentConsole();
-  }
-}
-
+// --- Screen Switching ---
 function switchScreen(screenName) {
   if (!screenName) return;
-  if (state.splitMode) {
-    setSplitMode(false);
-  }
   state.activeScreen = screenName;
   document.querySelectorAll(".tab-btn[data-screen]").forEach((btn) => {
     const active = btn.dataset.screen === screenName;
@@ -876,11 +854,6 @@ function initApp() {
   document.getElementById("clusterSearch").addEventListener("input", loadClustersAndFeed);
   document.getElementById("clusterAgentFilter").addEventListener("change", loadClustersAndFeed);
 
-  const splitBtn = document.getElementById("btnSplitDemo");
-  if (splitBtn) {
-    splitBtn.addEventListener("click", () => setSplitMode(!state.splitMode));
-  }
-
   // Guided Demo Steps (calls real APIs end-to-end)
   document.getElementById("btnDemoStep1").addEventListener("click", async () => {
     setDemoHint("Step 1: Running price update, re-clustering, and dispatching WhatsApp alerts...");
@@ -906,10 +879,7 @@ function initApp() {
       targetPhone = state.retailers[0].phone;
     }
     if (targetPhone) {
-      if (!state.splitMode) {
-        if (window.innerWidth >= 1080) setSplitMode(true);
-        else switchScreen("chat");
-      }
+      switchScreen("chat");
       await selectRetailer(targetPhone);
       setDemoHint(`Step 2 done: Opened ${state.lastAlertedShop || targetPhone}. Now click Step 3 to ask for an agent!`);
       showToast("Opened alerted retailer chat.", "info");
@@ -927,9 +897,7 @@ function initApp() {
       state.selectedHandoverRetailerId = state.selectedRetailerId;
       renderAgentQueue((state.agentConsole && state.agentConsole.queue) || []);
     }
-    if (!state.splitMode && window.innerWidth >= 1080) {
-      setSplitMode(true);
-    }
+    switchScreen("agent");
     setDemoHint("Step 3 done: Retailer handed over to the cluster's agent! Now click Step 4 to reply.");
   });
 
@@ -965,6 +933,7 @@ function initApp() {
     document.getElementById("agentReplyInput").value = "";
     await loadAgentConsole();
     await selectRetailer(chat.phone);
+    switchScreen("chat");
     setDemoHint("Step 4 done: Agent reply delivered live to WhatsApp!");
     showToast("Demo flow complete: Agent reply shown in WhatsApp.", "success");
   });
@@ -972,7 +941,7 @@ function initApp() {
   document.getElementById("btnDemoNewShop").addEventListener("click", async () => {
     const randSuffix = String(Math.floor(10000000 + Math.random() * 89999999));
     const freshPhone = `9199${randSuffix}`;
-    if (!state.splitMode) switchScreen("chat");
+    switchScreen("chat");
     await selectRetailer(freshPhone);
     await sendWhatsAppMessage("Namaste");
     setDemoHint(`Started fresh onboarding for ${freshPhone}. Tap '1. Hindi' or '2. English'!`);

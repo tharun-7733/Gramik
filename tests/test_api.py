@@ -290,11 +290,10 @@ def test_demo_walkthrough_split_view_and_alert_phone_link(tmp_path):
     app = _make_test_app(tmp_path)
     with TestClient(app) as client:
         html = client.get("/").text
-        for elem_id in ("btnSplitDemo", "demoGuideBar", "btnDemoStep1", "btnDemoStep4", "waHelperHint"):
+        for elem_id in ("demoGuideBar", "btnDemoStep1", "btnDemoStep4", "waHelperHint"):
             assert elem_id in html
 
         js = client.get("/app.js").text
-        assert "setSplitMode" in js
         assert "formatConvStateLabel" in js
 
         # Trigger a run and confirm alert_logs include retailer_phone for click-to-open chat

@@ -1,0 +1,336 @@
+/* Gramik "mandi rate board" theme. Load AFTER styles.css */
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Hind:wght@400;500;600;700&display=swap");
+
+:root {
+    --bg: #eef3ec;
+    --surface-subtle: #f5f9f3;
+    --border: #d5e0d2;
+    --text: #13261b;
+    --muted: #4a5d50;
+    --green: #17663a;
+    --green-dark: #0c3f2a;
+    --green-light: #e1f2e4;
+    --marigold: #ffb81c;
+    --radius: 14px;
+    --shadow-sm: 0 1px 2px rgba(12, 63, 42, .06), 0 4px 14px rgba(12, 63, 42, .06);
+    --shadow-md: 0 14px 34px rgba(12, 63, 42, .18);
+    --focus-ring: 3px solid #d98a00;
+}
+
+body {
+    font-family: Hind, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+.stat-value,
+.wa-title strong {
+    font-family: "Baloo 2", Hind, sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: Hind, system-ui, sans-serif;
+}
+
+/* Header: the rate board */
+.topbar {
+    background: var(--green-dark);
+    border-bottom: 4px solid var(--marigold);
+    padding-top: 14px;
+}
+
+.brand-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--marigold);
+    color: var(--green-dark);
+    font: 800 1.4rem "Baloo 2", sans-serif;
+    transform: rotate(-4deg);
+}
+
+.brand h1 {
+    font-size: 1.25rem;
+    line-height: 1.2;
+}
+
+.tabs {
+    background: rgba(255, 255, 255, .09);
+    border-radius: 999px;
+}
+
+.tab-btn {
+    border-radius: 999px;
+    padding: 8px 18px;
+}
+
+.tab-btn.active {
+    background: var(--marigold);
+    color: var(--green-dark);
+}
+
+/* Surfaces and controls */
+.card {
+    border-radius: var(--radius);
+}
+
+.toolbar-card {
+    border-top: 4px solid var(--green);
+}
+
+.card-header h2,
+.card-header h3 {
+    font-size: 1.08rem;
+}
+
+input[type],
+select,
+textarea {
+    border-radius: 10px;
+}
+
+input[type]:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(23, 102, 58, .14);
+}
+
+.btn {
+    border-radius: 999px;
+    padding-inline: 16px;
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(.96);
+}
+
+#btnTriggerRun,
+#btnDemoStep1 {
+    background: var(--marigold);
+    color: var(--green-dark);
+}
+
+#btnTriggerRun:hover:not(:disabled),
+#btnDemoStep1:hover:not(:disabled) {
+    background: #f0a500;
+}
+
+/* Demo guide reads as a sequence */
+.demo-bar {
+    border-left: 0;
+    background: #fff8e6;
+    border-color: #f3d78c;
+}
+
+.demo-steps .btn:not(:last-child) {
+    position: relative;
+    margin-right: 10px;
+}
+
+.demo-steps .btn:nth-child(-n+3)::after {
+    content: "";
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 18px;
+    border-top: 2px dashed #c99318;
+}
+
+/* Lists */
+.retailer-item,
+.queue-item {
+    border-radius: 12px;
+}
+
+.retailer-item.active,
+.queue-item.active {
+    box-shadow: inset 4px 0 0 var(--green);
+}
+
+.pill.handover {
+    background: var(--marigold);
+    color: var(--green-dark);
+}
+
+/* WhatsApp phone */
+.wa-shell {
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    border: 6px solid #10271b;
+}
+
+.wa-header {
+    padding: 14px;
+}
+
+.wa-avatar {
+    width: 40px;
+    height: 40px;
+    background: var(--marigold);
+}
+
+.wa-messages,
+.live-chat-box {
+    background-color: #ece6da;
+    background-image: radial-gradient(rgba(12, 63, 42, .09) 1px, transparent 1.5px);
+    background-size: 18px 18px;
+}
+
+.wa-messages {
+    height: min(52vh, 520px);
+    max-height: none;
+}
+
+.bubble {
+    border-radius: 14px;
+    font-size: .92rem;
+}
+
+.bubble.inbound {
+    border-top-right-radius: 3px;
+}
+
+.bubble.outbound,
+.bubble.alert,
+.bubble.agent {
+    border-top-left-radius: 3px;
+}
+
+.bubble.alert {
+    border-left: 5px solid var(--marigold);
+}
+
+.quick-reply-btn {
+    padding: 8px 16px;
+    font-size: .86rem;
+}
+
+.wa-input-bar input {
+    border-radius: 999px;
+    padding-inline: 16px;
+}
+
+/* Price data */
+.stat-box {
+    background: var(--green-dark);
+    border: 0;
+    border-radius: 12px;
+    padding: 12px 14px;
+}
+
+.stat-label {
+    color: #c5ddcd;
+    font-size: .8rem;
+}
+
+.stat-value {
+    color: var(--marigold);
+    font-size: 1.35rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.cluster-card {
+    border-radius: var(--radius);
+    border-top: 4px solid var(--green);
+}
+
+.cluster-card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.cluster-title {
+    font-size: .98rem;
+}
+
+.cluster-meta strong,
+.mini-price-row {
+    font-variant-numeric: tabular-nums;
+}
+
+.sparkline-svg {
+    width: 130px;
+    height: 34px;
+}
+
+.log-item {
+    border-radius: 10px;
+}
+
+/* Loading shows as a slim moving bar, so live updates do not jump the layout */
+.state-banner.loading {
+    height: 4px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    border-radius: 4px;
+    background: linear-gradient(90deg, transparent, var(--marigold), transparent) 0 0 / 40% 100% no-repeat, #dfe9dc;
+    animation: loadbar 1s linear infinite;
+}
+
+.state-banner.loading span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@keyframes loadbar {
+    from {
+        background-position: -70% 0;
+    }
+
+    to {
+        background-position: 170% 0;
+    }
+}
+
+/* One motion moment: switching screens */
+.screen.active {
+    animation: rise .25s ease-out;
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.toast {
+    border-radius: 14px;
+    border-left: 5px solid var(--marigold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+@media (max-width: 759px) {
+    .demo-steps .btn::after {
+        display: none;
+    }
+
+    .wa-shell {
+        border-width: 3px;
+        border-radius: 18px;
+    }
+
+    .btn,
+    .chip,
+    .quick-reply-btn {
+        min-height: 40px;
+    }
+}

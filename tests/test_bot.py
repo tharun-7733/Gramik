@@ -127,3 +127,18 @@ def test_invalid_inputs_and_duplicates_have_no_dead_ends(db_path):
         assert edit["state"] == "awaiting_qty"
         cancel = process_inbound_message(conn, phone, "0", wa_message_id="inv-17")
         assert cancel["state"] == "bot"
+
+
+def test_agent_escape_works_during_order_flow(db_path):
+    run1_id = seed_initial_prices(db_path)
+    with db_session(db_path) as conn:
+        conn.execute(
+            "INSERT INTO retailer (id, phone, shop_name, owner_name, pin_code, district, language, preferred_skus) "
+            "VALUES ('RET-E1', '919800000088', 'Gupta Agro', 'Gupta', '225001', 'Barabanki', 'hi', 'SKU-001')"
+        )
+        recompute_clusters(conn, run_id=run1_id, band_pct=1.5)
+        process_inbound_message(conn, "919800000088", "DAP ka rate", wa_message_id="esc-1")
+        process_inbound_message(conn, "919800000088", "1", wa_message_id="esc-2")  # awaiting_qty
+        escaped = process_inbound_message(conn, "919800000088", "agent se baat karni hai", wa_message_id="esc-3")
+        assert escaped["state"] == "human_handover"
+        assert "jod rahe hain" in escaped["outbound"]["body"]

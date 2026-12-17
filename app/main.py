@@ -216,7 +216,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     def list_retailers(
         search: str = Query(default=""),
         district: str = Query(default=""),
-        limit: int = Query(default=100, ge=1, le=200),
+        limit: int = Query(default=200, ge=1, le=500),
     ) -> dict[str, Any]:
         sql = """
             SELECT r.id, r.phone, r.shop_name, r.owner_name, r.pin_code, r.district,
@@ -237,7 +237,7 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
             like = f"%{search.strip()}%"
             sql += " AND (r.shop_name LIKE ? OR r.phone LIKE ? OR r.owner_name LIKE ? OR r.district LIKE ?)"
             params.extend([like, like, like, like])
-        sql += " ORDER BY CASE WHEN cv.state = 'human_handover' THEN 0 ELSE 1 END, r.id LIMIT ?"
+        sql += " ORDER BY CASE WHEN cv.state = 'human_handover' THEN 0 WHEN cv.id IS NOT NULL THEN 1 ELSE 2 END, cv.updated_at DESC, r.id LIMIT ?"
         params.append(limit)
 
         with db_session(settings.database_path) as conn:

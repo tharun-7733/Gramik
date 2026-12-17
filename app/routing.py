@@ -346,8 +346,9 @@ def _get_live_prices_for_retailer(
     conn: sqlite3.Connection,
     retailer_id: str,
     district: str | None,
+    focus_sku_id: str | None = None,
 ) -> list[dict[str, Any]]:
-    """Fetch live cluster & district prices relevant to a waiting retailer."""
+    """Fetch live cluster & district prices relevant to a waiting retailer, prioritizing focus SKU."""
     rows = conn.execute(
         """
         SELECT c.id AS cluster_id, c.label, c.min_price, c.max_price, c.avg_price,
@@ -360,9 +361,9 @@ def _get_live_prices_for_retailer(
         JOIN location l ON l.id = cm.location_id
         JOIN price_current pc ON pc.sku_id = cm.sku_id AND pc.location_id = cm.location_id
         WHERE rc.retailer_id = ? AND (? IS NULL OR l.district = ?)
-        ORDER BY p.name
+        ORDER BY CASE WHEN p.id = ? THEN 0 ELSE 1 END, p.name
         """,
-        (retailer_id, district, district),
+        (retailer_id, district, district, focus_sku_id or ""),
     ).fetchall()
     if rows:
         return [dict(r) for r in rows]
@@ -379,10 +380,10 @@ def _get_live_prices_for_retailer(
         JOIN cluster_member cm ON cm.sku_id = pc.sku_id AND cm.location_id = pc.location_id
         JOIN cluster c ON c.id = cm.cluster_id
         WHERE (? IS NULL OR l.district = ?)
-        ORDER BY p.id
+        ORDER BY CASE WHEN p.id = ? THEN 0 ELSE 1 END, p.id
         LIMIT 8
         """,
-        (district, district),
+        (district, district, focus_sku_id or ""),
     ).fetchall()
     return [dict(r) for r in fallback_rows]
 
@@ -448,8 +449,9 @@ def get_agent_console_data(
     queue_rows = [dict(r) for r in conn.execute(queue_sql, q_params).fetchall()]
     for chat in queue_rows:
         chat["context"] = json.loads(chat["context_json"] or "{}")
+        focus_sku = chat["context"].get("active_sku_id") or chat["context"].get("last_alert_sku_id")
         live_prices = _get_live_prices_for_retailer(
-            conn, chat["retailer_id"], chat["district"]
+            conn, chat["retailer_id"], chat["district"], focus_sku_id=focus_sku
         )
         for lp in live_prices:
             cid = lp["cluster_id"]
@@ -465,16 +467,7 @@ def get_agent_console_data(
         last_agent_id = int(last_agent_row["max_id"]) if last_agent_row else 0
         handover_start_id = int(chat["context"].get("handover_start_msg_id") or 0)
 
-        if last_agent_id > 0:
-            unread_row = conn.execute(
-                """
-                SELECT COUNT(*) AS cnt, MIN(timestamp) AS first_ts
-                FROM message
-                WHERE conversation_id = ? AND direction = 'inbound' AND id > ?
-                """,
-                (chat["conversation_id"], last_agent_id),
-            ).fetchone()
-        else:
+        if handover_start_id > last_agent_id:
             unread_row = conn.execute(
                 """
                 SELECT COUNT(*) AS cnt, MIN(timestamp) AS first_ts
@@ -482,6 +475,15 @@ def get_agent_console_data(
                 WHERE conversation_id = ? AND direction = 'inbound' AND id >= ?
                 """,
                 (chat["conversation_id"], handover_start_id),
+            ).fetchone()
+        else:
+            unread_row = conn.execute(
+                """
+                SELECT COUNT(*) AS cnt, MIN(timestamp) AS first_ts
+                FROM message
+                WHERE conversation_id = ? AND direction = 'inbound' AND id > ?
+                """,
+                (chat["conversation_id"], last_agent_id),
             ).fetchone()
         chat["unread_count"] = int(unread_row["cnt"]) if unread_row else 0
         waiting_since = (unread_row["first_ts"] if unread_row and unread_row["first_ts"] else chat["updated_at"])

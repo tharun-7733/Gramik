@@ -12,6 +12,7 @@ const state = {
   retailers: [],
   selectedPhone: null,
   selectedRetailerId: null,
+  selectedConvState: "bot",
   agentConsole: null,
   selectedAgentId: "",
   selectedHandoverRetailerId: null,
@@ -135,12 +136,14 @@ function syncQuickRetailerSelect() {
   }
 }
 
-async function loadRetailers() {
-  setBanner("retailerListState", "loading", "Loading retailers...");
+async function loadRetailers({ silent = false } = {}) {
+  if (!silent) {
+    setBanner("retailerListState", "loading", "Loading retailers...");
+  }
   try {
     const search = document.getElementById("retailerSearch").value.trim();
     const district = document.getElementById("retailerDistrictFilter").value;
-    const params = new URLSearchParams({ limit: "100" });
+    const params = new URLSearchParams({ limit: "200" });
     if (search) params.set("search", search);
     if (district) params.set("district", district);
 
@@ -148,6 +151,7 @@ async function loadRetailers() {
     state.retailers = data.retailers || [];
 
     if (state.retailers.length === 0) {
+      syncQuickRetailerSelect();
       setBanner("retailerListState", "empty", "No matching retailers found.");
       document.getElementById("retailerList").innerHTML = "";
       return;
@@ -249,9 +253,11 @@ function renderDynamicQuickReplies(msgs) {
   });
 }
 
-async function loadChatTranscript(phone) {
+async function loadChatTranscript(phone, { silent = false } = {}) {
   if (!phone) return;
-  setBanner("chatStateBanner", "loading", "Loading chat messages...");
+  if (!silent) {
+    setBanner("chatStateBanner", "loading", "Loading chat messages...");
+  }
   try {
     const data = await apiJson(`/api/retailers/${encodeURIComponent(phone)}/messages`);
     setBanner("chatStateBanner", "", "");
@@ -266,6 +272,7 @@ async function loadChatTranscript(phone) {
         ? `${ret.phone} · ${ret.district} (${ret.pin_code}) · ${(ret.language || "hi").toUpperCase()}`
         : `${phone} · Onboarding`;
     const convState = conv ? conv.state : "onboarding_lang";
+    state.selectedConvState = convState;
 
     document.getElementById("waAvatar").textContent = shopName.slice(0, 1).toUpperCase();
     document.getElementById("waShopName").textContent = shopName;
@@ -350,7 +357,9 @@ async function sendWhatsAppMessage(text) {
   const btn = document.getElementById("waSendBtn");
   btn.disabled = true;
   document.getElementById("waInput").value = "";
-  showTypingIndicator();
+  if (state.selectedConvState !== "human_handover") {
+    showTypingIndicator();
+  }
   setBanner("chatStateBanner", "loading", "Sending via Meta WhatsApp webhook...");
   try {
     const activeRetailer = state.retailers.find((r) => r.phone === state.selectedPhone);
@@ -359,7 +368,7 @@ async function sendWhatsAppMessage(text) {
       clean,
       activeRetailer ? activeRetailer.shop_name : state.selectedPhone
     );
-    await apiJson("/webhook/whatsapp", {
+    const whRes = await apiJson("/webhook/whatsapp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(metaPayload),
@@ -367,8 +376,9 @@ async function sendWhatsAppMessage(text) {
     hideTypingIndicator();
     setBanner("chatStateBanner", "success", "Delivered via Meta webhook.");
     setTimeout(() => setBanner("chatStateBanner", "", ""), 1500);
-    await loadChatTranscript(state.selectedPhone);
-    await loadRetailers();
+    await loadChatTranscript(state.selectedPhone, { silent: true });
+    await loadRetailers({ silent: true });
+    return whRes;
   } catch (err) {
     hideTypingIndicator();
     setBanner("chatStateBanner", "error", err.message);
@@ -379,8 +389,10 @@ async function sendWhatsAppMessage(text) {
 }
 
 // --- Screen 2: Three-Panel Agent Console ---
-async function loadAgentConsole() {
-  setBanner("agentStateBanner", "loading", "Loading agent queue and clusters...");
+async function loadAgentConsole({ silent = false } = {}) {
+  if (!silent) {
+    setBanner("agentStateBanner", "loading", "Loading agent queue and clusters...");
+  }
   try {
     const params = new URLSearchParams();
     if (state.selectedAgentId) params.set("agent_id", state.selectedAgentId);
@@ -400,9 +412,23 @@ async function loadAgentConsole() {
     const totalWaiting = (data.agents || []).reduce((acc, a) => acc + Number(a.waiting_chats || 0), 0);
     document.getElementById("queueBadge").textContent = String(totalWaiting);
 
-    document.getElementById("agentStatsRow").innerHTML = (data.agents || [])
+    const statsEl = document.getElementById("agentStatsRow");
+    statsEl.innerHTML = (data.agents || [])
       .map((a) => C.StatCard(a.name, `${a.waiting_chats} waiting · ${a.cluster_count} clusters`))
       .join("");
+    statsEl.querySelectorAll(".stat-box").forEach((box, idx) => {
+      const ag = (data.agents || [])[idx];
+      if (!ag) return;
+      box.style.cursor = "pointer";
+      box.title = "Click to filter by " + ag.name;
+      if (state.selectedAgentId === ag.id) {
+        box.style.outline = "2px solid var(--green)";
+      }
+      box.addEventListener("click", () => {
+        state.selectedAgentId = state.selectedAgentId === ag.id ? "" : ag.id;
+        loadAgentConsole();
+      });
+    });
 
     renderAgentQueue(data.queue || []);
     renderAgentClusters(data.clusters || []);
@@ -437,7 +463,12 @@ function renderAgentQueue(queue) {
   // Keep badge class reference clear for live unread status styling
   listEl.querySelectorAll(".queue-item").forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.selectedHandoverRetailerId = btn.dataset.retId;
+      if (state.selectedHandoverRetailerId !== btn.dataset.retId) {
+        state.selectedHandoverRetailerId = btn.dataset.retId;
+        document.getElementById("agentReplyInput").value = "";
+        document.getElementById("resolveHandoverChk").checked = false;
+        setBanner("agentReplyState", "", "");
+      }
       renderAgentQueue(queue);
     });
   });
@@ -451,9 +482,21 @@ function renderAgentQueue(queue) {
 function renderHandoverDetail(chat) {
   document.getElementById("handoverEmpty").classList.add("hidden");
   document.getElementById("handoverDetail").classList.remove("hidden");
+  const reasonLabels = {
+    reply_to_price_alert: "Replied to price alert",
+    alert_option_2: "Requested agent from alert",
+    retailer_requested_agent: "Requested agent",
+    rate_menu_agent_option: "Requested agent from rate card",
+    menu_agent_option: "Requested agent from menu",
+    order_qty_agent_escape: "Requested agent during order",
+    order_confirm_agent_escape: "Requested agent at confirm",
+    bot_fallback: "Bot could not answer",
+    seed_demo_handover: "Waiting inquiry",
+  };
+  const reasonText = reasonLabels[(chat.context && chat.context.handover_reason) || ""] || "Handover";
   document.getElementById("activeHandoverTitle").textContent = `2. ${chat.shop_name || chat.phone}`;
   document.getElementById("activeHandoverMeta").textContent =
-    `${chat.phone} · ${chat.district || "UP"} · ${chat.agent_name || "Agent"}`;
+    `${chat.phone} · ${chat.district || "UP"} · ${chat.agent_name || "Agent"} · ${reasonText}`;
 
   document.getElementById("pricesContextDistrict").textContent = chat.district || "Live";
   document.getElementById("handoverPricesEmpty").classList.add("hidden");
@@ -513,7 +556,8 @@ async function submitAgentReply(e) {
     setBanner("agentReplyState", "success", "Reply sent to retailer on WhatsApp!");
     showToast("Reply sent to retailer on WhatsApp.", "success");
     setTimeout(() => setBanner("agentReplyState", "", ""), 2200);
-    await loadAgentConsole();
+    await loadAgentConsole({ silent: true });
+    await loadRetailers({ silent: true });
   } catch (err) {
     setBanner("agentReplyState", "error", err.message);
     showToast(err.message, "error");
@@ -716,18 +760,18 @@ function connectWebSocket() {
       const msg = JSON.parse(event.data);
       if (msg.event === "message_added") {
         if (state.selectedPhone && (msg.data.phone === state.selectedPhone || msg.data.retailer_id === state.selectedRetailerId)) {
-          await loadChatTranscript(state.selectedPhone);
+          await loadChatTranscript(state.selectedPhone, { silent: true });
         }
-        await loadRetailers();
-        await loadAgentConsole();
+        await loadRetailers({ silent: true });
+        await loadAgentConsole({ silent: true });
       } else if (msg.event === "agent_queue_updated") {
-        await loadAgentConsole();
-        await loadRetailers();
+        await loadAgentConsole({ silent: true });
+        await loadRetailers({ silent: true });
       } else if (msg.event === "price_run_completed") {
         if (state.selectedPhone) {
-          await loadChatTranscript(state.selectedPhone);
+          await loadChatTranscript(state.selectedPhone, { silent: true });
         }
-        await loadAgentConsole();
+        await loadAgentConsole({ silent: true });
         if (state.activeScreen === "clusters") {
           await loadClustersAndFeed();
         }
@@ -805,6 +849,7 @@ function initApp() {
     const digits = raw.replace(/\D/g, "");
     if (digits.length < 10) {
       setBanner("retailerListState", "error", "Enter a valid 10 or 12-digit phone number.");
+      showToast("Enter a valid 10 or 12-digit phone number.", "error");
       return;
     }
     const phone = digits.length === 10 ? "91" + digits : digits;
@@ -891,8 +936,12 @@ function initApp() {
     const quickBtns = [...document.querySelectorAll("#dynamicQuickReplies .quick-reply-btn")];
     const agentBtn = quickBtns.find((b) => /agent/i.test(b.textContent));
     const msgToSend = agentBtn ? agentBtn.dataset.num : "Agent se baat karein";
-    await sendWhatsAppMessage(msgToSend);
-    await loadAgentConsole();
+    const whRes = await sendWhatsAppMessage(msgToSend);
+    const routedAgent = whRes && whRes.results && whRes.results[0] && whRes.results[0].handover && whRes.results[0].handover.agent_id;
+    if (state.selectedAgentId && routedAgent && state.selectedAgentId !== routedAgent) {
+      state.selectedAgentId = "";
+    }
+    await loadAgentConsole({ silent: true });
     if (state.selectedRetailerId) {
       state.selectedHandoverRetailerId = state.selectedRetailerId;
       renderAgentQueue((state.agentConsole && state.agentConsole.queue) || []);

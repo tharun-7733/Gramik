@@ -122,3 +122,29 @@ def test_agent_console_tracks_unread_count_wait_time_and_24h_trends(db_path):
         console2 = get_agent_console_data(conn, agent_id=agent_id)
         item2 = next(q for q in console2["queue"] if q["retailer_id"] == "RET-U1")
         assert item2["unread_count"] == 0
+
+
+def test_second_handover_unread_count_and_focus_sku_priority(db_path):
+    run1_id = seed_initial_prices(db_path)
+    with db_session(db_path) as conn:
+        # RET-U2 prefers both SKU-001 (DAP) and SKU-002 (Urea); DAP comes first alphabetically,
+        # so querying Urea (SKU-002) should place SKU-002 first in live_prices!
+        conn.execute(
+            "INSERT INTO retailer (id, phone, shop_name, owner_name, pin_code, district, language, preferred_skus) "
+            "VALUES ('RET-U2', '919800000098', 'Verma Kendra', 'Anil', '225001', 'Barabanki', 'hi', 'SKU-001,SKU-002')"
+        )
+        recompute_clusters(conn, run_id=run1_id, band_pct=1.5)
+        sync_retailer_clusters(conn)
+
+        # First handover & agent resolves it
+        h1 = process_inbound_message(conn, "919800000098", "Agent se baat karein", wa_message_id="m2-1")
+        send_agent_reply(conn, h1["handover"]["agent_id"], "RET-U2", "Ji bataiye", resolve_handover=True)
+
+        # Retailer now chats with bot about Urea (SKU-002) then asks for agent again
+        process_inbound_message(conn, "919800000098", "Urea ka rate", wa_message_id="m2-2")
+        h2 = process_inbound_message(conn, "919800000098", "3", wa_message_id="m2-3")
+
+        console = get_agent_console_data(conn, agent_id=h2["handover"]["agent_id"])
+        item = next(q for q in console["queue"] if q["retailer_id"] == "RET-U2")
+        assert item["unread_count"] == 1
+        assert item["live_prices"][0]["sku_id"] == "SKU-002"

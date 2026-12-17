@@ -301,3 +301,16 @@ def test_demo_walkthrough_split_view_and_alert_phone_link(tmp_path):
         runs = client.get("/api/price-runs").json()
         if runs["alert_logs"]:
             assert "retailer_phone" in runs["alert_logs"][0]
+
+
+def test_newly_onboarded_retailer_appears_in_retailers_list_above_limit_100(tmp_path):
+    app = _make_test_app(tmp_path)
+    with TestClient(app) as client:
+        new_phone = "919977665544"
+        client.post(
+            "/webhook/whatsapp",
+            json={"from_phone": new_phone, "body": "Namaste", "wa_message_id": "new-101"},
+        )
+        retailers = client.get("/api/retailers").json()["retailers"]
+        phones = {r["phone"] for r in retailers}
+        assert new_phone in phones

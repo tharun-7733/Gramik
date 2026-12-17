@@ -466,7 +466,24 @@ def process_inbound_message(
 
     # 5. Order quantity input (Annexure A2)
     elif state == "awaiting_qty":
-        if lower in {"0", "cancel", "nahi", "back", "ruk"}:
+        if _wants_human_agent(lower):
+            ctx.pop("pending_qty", None)
+            ctx.pop("pending_total", None)
+            handover_info = handover_to_agent(
+                conn,
+                retailer_id=retailer["id"],
+                sku_id=ctx.get("active_sku_id"),
+                max_active_chats=max_agent_active_chats,
+                reason="order_qty_agent_escape",
+            )
+            next_state = "human_handover"
+            next_agent_id = handover_info["agent_id"]
+            reply_text = (
+                f"Aapko {handover_info['agent_name']} se jod rahe hain. Wo jaldi reply karenge."
+                if lang != "en"
+                else f"Connecting you to {handover_info['agent_name']}. They will reply shortly."
+            )
+        elif lower in {"0", "cancel", "nahi", "back", "ruk"}:
             next_state = "bot"
             reply_text = (
                 "Order cancel ho gaya. Naya rate dekhne ke liye product ka naam likhein."
@@ -493,7 +510,24 @@ def process_inbound_message(
 
     # 6. Order confirmation (Annexure A2)
     elif state == "awaiting_confirm":
-        if lower in {"1", "confirm", "haan", "ha", "yes", "ok"}:
+        if _wants_human_agent(lower):
+            ctx.pop("pending_qty", None)
+            ctx.pop("pending_total", None)
+            handover_info = handover_to_agent(
+                conn,
+                retailer_id=retailer["id"],
+                sku_id=ctx.get("active_sku_id"),
+                max_active_chats=max_agent_active_chats,
+                reason="order_confirm_agent_escape",
+            )
+            next_state = "human_handover"
+            next_agent_id = handover_info["agent_id"]
+            reply_text = (
+                f"Aapko {handover_info['agent_name']} se jod rahe hain. Wo jaldi reply karenge."
+                if lang != "en"
+                else f"Connecting you to {handover_info['agent_name']}. They will reply shortly."
+            )
+        elif lower in {"1", "confirm", "haan", "ha", "yes", "ok"}:
             order_created = _create_order(
                 conn,
                 retailer_id=retailer["id"],

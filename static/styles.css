@@ -1223,3 +1223,14 @@ textarea:hover {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 3px;
+  object-fit: contain;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}

@@ -730,16 +730,8 @@ async function triggerPriceRun() {
 function connectWebSocket() {
   const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = `${proto}//${window.location.host}/ws`;
-  const pill = document.getElementById("wsStatus");
-  const txt = document.getElementById("wsStatusText");
-
   const ws = new WebSocket(wsUrl);
   state.ws = ws;
-
-  ws.onopen = () => {
-    pill.className = "ws-pill connected";
-    txt.textContent = "Live WS";
-  };
 
   ws.onmessage = async (event) => {
     try {
@@ -768,8 +760,6 @@ function connectWebSocket() {
   };
 
   ws.onclose = () => {
-    pill.className = "ws-pill error";
-    txt.textContent = "Reconnecting...";
     setTimeout(connectWebSocket, 2500);
   };
 }

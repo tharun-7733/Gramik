@@ -1,0 +1,640 @@
+/* Gramik interactive + responsive layer.
+   Load order: styles.css -> theme.css -> interactive.css
+   Only touches existing classes/IDs, so app.js and components.js keep working. */
+
+:root {
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+    --tap: 44px;
+    --nav-h: 64px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+}
+
+html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Fluid type and compact full-bleed spacing ---------- */
+.container {
+    padding: 8px;
+    max-width: 100%;
+    width: 100%;
+    margin-inline: 0;
+}
+
+.card {
+    padding: 10px;
+}
+
+.subtitle {
+    font-size: clamp(.68rem, 1.6vw, .8rem);
+}
+
+.brand h1 {
+    font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+}
+
+/* ---------- Press feedback on everything tappable ---------- */
+.btn,
+.chip,
+.quick-reply-btn,
+.tab-btn,
+.retailer-item,
+.queue-item,
+.m-card,
+.log-item.clickable,
+.toast-close {
+    touch-action: manipulation;
+    transition: transform .18s var(--ease-spring), box-shadow .18s var(--ease-out),
+        background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.btn:active:not(:disabled),
+.chip:active,
+.quick-reply-btn:active,
+.tab-btn:active,
+.m-card:active {
+    transform: scale(.95);
+}
+
+.retailer-item:active,
+.queue-item:active {
+    transform: scale(.985);
+}
+
+@media (hover: hover) {
+    .btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .retailer-item:hover,
+    .queue-item:hover {
+        transform: translateX(3px);
+    }
+
+    .m-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .cluster-card:hover {
+        transform: translateY(-3px);
+    }
+
+    .chip:hover {
+        transform: translateY(-1px);
+    }
+}
+
+.cluster-card {
+    transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out), border-color .15s ease;
+}
+
+/* ---------- Header: compact, sticky, sliding tab indicator ---------- */
+.topbar {
+    padding-top: calc(8px + var(--safe-t));
+    backdrop-filter: saturate(1.4) blur(8px);
+}
+
+.tabs {
+    position: relative;
+}
+
+.tab-btn {
+    position: relative;
+    z-index: 1;
+    white-space: nowrap;
+    min-height: 40px;
+}
+
+.tab-btn.active {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+}
+
+.badge {
+    transition: transform .25s var(--ease-spring);
+}
+
+.badge:not(:empty) {
+    min-width: 20px;
+    text-align: center;
+}
+
+.badge.pulse {
+    animation: badgePop .5s var(--ease-spring);
+}
+
+@keyframes badgePop {
+    0% {
+        transform: scale(1)
+    }
+
+    40% {
+        transform: scale(1.5)
+    }
+
+    100% {
+        transform: scale(1)
+    }
+}
+
+/* ---------- Mobile: thumb-reach bottom navigation ---------- */
+@media (max-width: 759px) {
+    .container {
+        padding-bottom: calc(var(--nav-h) + var(--safe-b) + 24px);
+    }
+
+    .brand-row {
+        margin-bottom: 0;
+    }
+
+    .subtitle {
+        display: none;
+    }
+
+    .tabs {
+        position: fixed;
+        inset: auto 8px calc(8px + var(--safe-b)) 8px;
+        width: auto;
+        z-index: 40;
+        background: var(--green-dark);
+        border: 1px solid rgba(255, 255, 255, .12);
+        border-radius: 22px;
+        padding: 5px;
+        flex-wrap: nowrap;
+        gap: 4px;
+        box-shadow: 0 10px 30px rgba(12, 63, 42, .4);
+    }
+
+    .tab-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0;
+        padding: 8px 4px;
+        font-size: .72rem;
+        line-height: 1.15;
+        text-align: center;
+        border-radius: 17px;
+        min-height: 48px;
+    }
+
+    .tab-btn .badge {
+        position: absolute;
+        top: 2px;
+        right: 14%;
+    }
+
+    .toast-container {
+        bottom: calc(var(--nav-h) + var(--safe-b) + 20px);
+    }
+
+    .toolbar-actions .btn {
+        flex: 1 1 140px;
+    }
+
+    .tab-btn,
+    .btn,
+    .chip,
+    .quick-reply-btn {
+        min-height: var(--tap);
+    }
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    input[type="text"],
+    input[type="search"],
+    input[type="tel"],
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* stops iOS zoom */
+
+    /* Chat feels like a real phone: fills the screen */
+    .wa-shell {
+        height: calc(100dvh - 190px);
+        min-height: 460px;
+    }
+
+    .wa-messages {
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    .quick-chips {
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-snap-type: x proximity;
+    }
+
+    .quick-chips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .quick-chips .chip {
+        scroll-snap-align: start;
+    }
+
+    .wa-input-bar {
+        position: sticky;
+        bottom: 0;
+    }
+
+    .retailer-list,
+    .queue-list {
+        max-height: 42vh;
+    }
+}
+
+/* Tablet */
+@media (min-width: 760px) and (max-width: 1079px) {
+    .tabs {
+        margin-left: auto;
+    }
+
+    .agent-three-panels {
+        grid-template-columns: 280px 1fr;
+    }
+
+    .agent-three-panels>.card:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+
+    .mini-price-list {
+        max-height: 300px;
+        min-height: 0;
+    }
+}
+
+/* ---------- Collapsible panels: animated chevron ---------- */
+.collapsible-panel>summary.panel-summary {
+    min-height: 36px;
+    border-radius: 8px;
+}
+
+.collapsible-panel>summary.panel-summary::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border-right: 2.5px solid var(--green-dark);
+    border-bottom: 2.5px solid var(--green-dark);
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform .25s var(--ease-out);
+    margin-right: 4px;
+}
+
+.collapsible-panel[open]>summary.panel-summary::after {
+    content: "";
+    transform: rotate(-135deg) translateY(-2px);
+}
+
+.collapsible-panel[open]>.panel-body {
+    animation: unfold .28s var(--ease-out);
+}
+
+@keyframes unfold {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+
+/* ---------- Chat: messages answer the action that created them ---------- */
+.bubble {
+    animation: bubbleIn .26s var(--ease-out) both;
+    transform-origin: bottom left;
+}
+
+.bubble.inbound {
+    transform-origin: bottom right;
+}
+
+@keyframes bubbleIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(.94);
+    }
+}
+
+.typing-dots span {
+    animation-duration: 1s;
+}
+
+.wa-messages,
+.live-chat-box {
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+}
+
+.wa-messages {
+    position: relative;
+}
+
+.dynamic-quick-replies {
+    animation: unfold .25s var(--ease-out);
+}
+
+.quick-reply-btn:hover {
+    box-shadow: 0 3px 10px rgba(23, 102, 58, .25);
+}
+
+.state-chip {
+    transition: background .25s ease, transform .25s var(--ease-spring);
+}
+
+.state-chip.changed {
+    animation: badgePop .5s var(--ease-spring);
+}
+
+.wa-input-bar {
+    align-items: center;
+}
+
+.wa-input-bar input:focus {
+    box-shadow: 0 0 0 3px rgba(23, 102, 58, .18);
+}
+
+#waSendBtn {
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 0;
+    position: relative;
+    flex-shrink: 0;
+}
+
+#waSendBtn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 20px;
+    height: 20px;
+    background: #fff;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 21l21-9L2 3v7l15 2-15 2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+#waSendBtn:disabled {
+    opacity: .45;
+}
+
+/* "Jump to latest" button (added by interactive.js) */
+.jump-latest {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 5;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 0;
+    background: var(--green-dark);
+    color: #fff;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px) scale(.9);
+    transition: opacity .2s ease, transform .2s var(--ease-spring);
+}
+
+.jump-latest.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+
+.wa-shell {
+    position: relative;
+}
+
+.wa-shell .jump-latest {
+    bottom: 170px;
+}
+
+/* ---------- Lists: clear selected state ---------- */
+.retailer-item,
+.queue-item {
+    position: relative;
+}
+
+.retailer-item.active,
+.queue-item.active {
+    transform: none;
+}
+
+.queue-item .unread-badge {
+    animation: badgePop .6s var(--ease-spring) 1;
+}
+
+/* ---------- Data: price direction and sparkline draw-in ---------- */
+.price-dir.up::before {
+    content: "▲";
+    font-size: .65em;
+}
+
+.price-dir.down::before {
+    content: "▼";
+    font-size: .65em;
+}
+
+.price-dir.flat::before {
+    content: "–";
+}
+
+.sparkline-svg path,
+.sparkline-svg polyline {
+    stroke-dasharray: 400;
+    stroke-dashoffset: 400;
+    animation: draw .9s var(--ease-out) forwards;
+}
+
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.stat-value.flash {
+    animation: statFlash .8s ease;
+}
+
+@keyframes statFlash {
+    30% {
+        color: #fff;
+        transform: scale(1.08);
+    }
+}
+
+.cluster-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+
+@media (min-width: 760px) {
+    .cluster-grid {
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    }
+}
+
+.stats-row {
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.m1m6-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.pipeline-strip {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+/* Cards stagger in when a screen opens (one motion moment, kept short) */
+.screen.active .cluster-card {
+    animation: rise .3s var(--ease-out) both;
+}
+
+.screen.active .cluster-card:nth-child(2) {
+    animation-delay: .04s;
+}
+
+.screen.active .cluster-card:nth-child(3) {
+    animation-delay: .08s;
+}
+
+.screen.active .cluster-card:nth-child(4) {
+    animation-delay: .12s;
+}
+
+.screen.active .cluster-card:nth-child(n+5) {
+    animation-delay: .16s;
+}
+
+/* ---------- Pipeline: reads as a flow on wide screens ---------- */
+@media (min-width: 1080px) {
+    .pipe-step {
+        position: relative;
+    }
+
+    .pipe-step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        right: -9px;
+        top: 50%;
+        width: 8px;
+        height: 8px;
+        border-top: 2px solid var(--green);
+        border-right: 2px solid var(--green);
+        transform: translateY(-50%) rotate(45deg);
+    }
+}
+
+/* ---------- Toasts slide in ---------- */
+.toast {
+    animation: toastIn .3s var(--ease-spring);
+}
+
+@keyframes toastIn {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(.96);
+    }
+}
+
+.toast.leaving {
+    animation: toastOut .2s ease forwards;
+}
+
+@keyframes toastOut {
+    to {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+}
+
+/* ---------- Banners and skeleton loading ---------- */
+.state-banner:not(.loading) {
+    animation: unfold .25s var(--ease-out);
+}
+
+.skeleton,
+#retailerListState:not(.empty) + .retailer-list:empty::before,
+.queue-list:empty::before {
+    content: "";
+    display: block;
+    height: 56px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #e6ede3 25%, #f4f8f2 37%, #e6ede3 63%) 0 0 / 400% 100%;
+    animation: shimmer 1.3s ease infinite;
+}
+
+@keyframes shimmer {
+    from {
+        background-position: 100% 0
+    }
+
+    to {
+        background-position: 0 0
+    }
+}
+
+/* ---------- Scrollbars and focus ---------- */
+.retailer-list,
+.queue-list,
+.mini-price-list,
+.log-list,
+.wa-messages,
+.live-chat-box {
+    scrollbar-color: #b8c8b9 transparent;
+    overscroll-behavior: contain;
+}
+
+:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+}
+
+/* Wide screens: use the room */
+@media (min-width: 1600px) {
+    .chat-layout {
+        grid-template-columns: 420px 1fr;
+    }
+
+    .agent-three-panels {
+        grid-template-columns: 340px 1.5fr 1fr;
+    }
+}
+
+/* Landscape phones: keep chat usable */
+@media (max-height: 480px) and (orientation: landscape) {
+    .wa-shell {
+        height: calc(100dvh - 120px);
+        min-height: 300px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .sparkline-svg path,
+    .sparkline-svg polyline {
+        stroke-dashoffset: 0;
+    }
+}

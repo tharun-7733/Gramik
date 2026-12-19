@@ -7,6 +7,7 @@
   <title>Gramik · WhatsApp Price Clusters</title>
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/theme.css" />
+  <link rel="stylesheet" href="/interactive.css" />
 </head>
 
 <body>
@@ -124,7 +125,7 @@
 
           <form id="waForm" class="wa-input-bar">
             <input type="text" id="waInput" placeholder="Type WhatsApp message..." autocomplete="off" />
-            <button type="submit" class="btn btn-primary" id="waSendBtn">Send</button>
+            <button type="submit" class="btn btn-primary" id="waSendBtn" aria-label="Send message" title="Send">Send</button>
           </form>
 
           <div class="retailer-context" id="retailerContextBar"></div>
@@ -138,7 +139,8 @@
         <div class="toolbar-row">
           <div>
             <h2>Human Agent Console</h2>
-            <p class="muted">See live prices &amp; clusters you own, see waiting retailers, and reply on WhatsApp from one screen.</p>
+            <p class="muted">See live prices &amp; clusters you own, see waiting retailers, and reply on WhatsApp from
+              one screen.</p>
           </div>
           <div class="toolbar-actions">
             <select id="agentSelect" aria-label="Select human agent">
@@ -230,7 +232,8 @@
         <div class="toolbar-row">
           <div>
             <h2>System Engine (M1–M6)</h2>
-            <p class="muted" id="feedMetaText">Take in hourly prices, keep history, re-cluster, send alerts, route chats, and log every message.</p>
+            <p class="muted" id="feedMetaText">Take in hourly prices, keep history, re-cluster, send alerts, route
+              chats, and log every message.</p>
           </div>
           <div class="toolbar-actions">
             <button type="button" class="btn btn-primary" id="btnTriggerRun">Run price update</button>
@@ -302,6 +305,7 @@
 
   <script src="/components.js"></script>
   <script src="/app.js"></script>
+  <script src="/interactive.js"></script>
 </body>
 
 </html>

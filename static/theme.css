@@ -40,8 +40,8 @@ textarea {
 /* Header: the rate board */
 .topbar {
     background: var(--green-dark);
-    border-bottom: 4px solid var(--marigold);
-    padding-top: 14px;
+    border-bottom: 3px solid var(--marigold);
+    padding: 8px 12px;
 }
 
 .brand-mark {
@@ -160,13 +160,13 @@ select:focus {
 
 /* WhatsApp phone */
 .wa-shell {
-    border-radius: 24px;
+    border-radius: 14px;
     box-shadow: var(--shadow-md);
-    border: 6px solid #10271b;
+    border: 3px solid #10271b;
 }
 
 .wa-header {
-    padding: 14px;
+    padding: 9px 12px;
 }
 
 .wa-avatar {
@@ -183,7 +183,7 @@ select:focus {
 }
 
 .wa-messages {
-    height: min(52vh, 520px);
+    min-height: 280px;
     max-height: none;
 }
 

@@ -62,7 +62,7 @@ summary:focus-visible {
 .topbar {
   background: var(--green-dark);
   color: #ffffff;
-  padding: var(--space-3) var(--space-4) var(--space-3);
+  padding: 8px 10px;
   position: sticky;
   top: 0;
   z-index: 20;
@@ -74,8 +74,8 @@ summary:focus-visible {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  max-width: 1280px;
-  margin: 0 auto var(--space-3);
+  width: 100%;
+  margin: 0 0 6px;
 }
 
 .brand {
@@ -135,11 +135,10 @@ summary:focus-visible {
 .tabs {
   display: inline-flex;
   gap: var(--space-1);
-  max-width: 1280px;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   background: rgba(0, 0, 0, 0.16);
-  padding: var(--space-1);
+  padding: 3px;
   border-radius: var(--radius);
   flex-wrap: wrap;
 }
@@ -181,14 +180,15 @@ summary:focus-visible {
 
 /* Main Layout & Cards */
 .container {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: var(--space-3);
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px;
 }
 
 .screen {
   display: none;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-direction: column;
 }
 
@@ -200,7 +200,7 @@ summary:focus-visible {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: var(--space-3);
+  padding: 10px;
   min-width: 0;
   box-shadow: var(--shadow-sm);
 }
@@ -210,7 +210,7 @@ summary:focus-visible {
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -229,15 +229,15 @@ summary:focus-visible {
 .panel-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 /* Form Controls & Buttons */
 .filter-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  gap: 6px;
+  margin-bottom: var(--space-2);
 }
 
 .filter-row > * {
@@ -1010,7 +1010,7 @@ textarea:hover {
 }
 
 .collapsible-panel .panel-body {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .summary-meta {
@@ -1018,6 +1018,7 @@ textarea:hover {
   color: var(--muted);
   margin-left: auto;
   margin-right: var(--space-2);
+  white-space: nowrap;
 }
 
 /* Toasts */
@@ -1064,14 +1065,29 @@ textarea:hover {
 
 /* Responsive Breakpoints */
 @media (min-width: 760px) {
-  .tabs { width: auto; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 8px 12px;
+  }
+  .brand-row { width: auto; margin: 0; }
+  .tabs { width: auto; flex-shrink: 0; }
   .tab-btn { flex: 0 0 auto; }
   .toolbar-actions { width: auto; }
   .toolbar-actions > * { flex: 0 0 auto; }
   .stats-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .chat-layout { grid-template-columns: 320px 1fr; align-items: start; }
-  .retailer-list { max-height: 510px; }
-  .agent-three-panels { grid-template-columns: 280px 1fr; }
+  .chat-layout { grid-template-columns: 350px 1fr; align-items: stretch; }
+  .retailer-panel[open] { display: flex; flex-direction: column; height: calc(100vh - 134px); min-height: 520px; }
+  .retailer-panel .panel-body { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+  .retailer-list { flex: 1 1 auto; max-height: none; min-height: 0; }
+  .wa-shell { height: calc(100vh - 134px); min-height: 520px; }
+  .wa-messages { flex: 1 1 auto; max-height: none; min-height: 240px; }
+  .agent-three-panels { grid-template-columns: 290px 1fr; align-items: stretch; }
+  .queue-list { max-height: calc(100vh - 340px); min-height: 300px; }
+  .live-chat-box { max-height: calc(100vh - 410px); min-height: 260px; }
+  .mini-price-list { max-height: calc(100vh - 340px); min-height: 300px; }
   .reply-actions { flex-direction: row; justify-content: space-between; align-items: center; }
   .cluster-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .logs-layout { grid-template-columns: 1fr 1fr; }
@@ -1079,12 +1095,18 @@ textarea:hover {
 }
 
 @media (min-width: 1080px) {
-  .agent-three-panels { grid-template-columns: 280px 1.25fr 1fr; }
+  .chat-layout { grid-template-columns: 380px 1fr; }
+  .agent-three-panels { grid-template-columns: 310px 1.35fr 1fr; }
   .cluster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+@media (min-width: 1440px) {
+  .cluster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
 .demo-bar {
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+  padding: 7px 10px;
   border-left: 4px solid var(--green);
   background: #fbfdfb;
 }
